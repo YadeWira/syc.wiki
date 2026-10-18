@@ -13,6 +13,29 @@ taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar
 SYLZ_NOASM=1 taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar   # Pascal paths only
 ```
 
+## Format v3 and zstd (2026-10-18 12:17, CPU 20, load ~6, one session)
+
+| codec | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
+|---|---|---|---|---|---|---|
+| zstd 1.5.7 --fast=1 | 41.01% | 352 MB/s | 1285 MB/s | 61.99% | 485 MB/s | 1576 MB/s |
+| zstd 1.5.7 -1 | 34.53% | 317 MB/s | 1035 MB/s | 56.14% | 377 MB/s | 1080 MB/s |
+| zstd 1.5.7 -2 | 32.70% | 223 MB/s | 757 MB/s | 54.88% | 282 MB/s | 995 MB/s |
+| zstd 1.5.7 -3 | 31.20% | 152 MB/s | 650 MB/s | 52.80% | 154 MB/s | 894 MB/s |
+| zstd 1.5.7 -5 | 29.60% | 91.8 MB/s | 598 MB/s | 52.31% | 101 MB/s | 847 MB/s |
+| zstd 1.5.7 -9 | 27.87% | 49.1 MB/s | 609 MB/s | 49.38% | 69.5 MB/s | 893 MB/s |
+| zxc 0.15.0 -6 | 36.28% | 8.46 MB/s | 2655 MB/s | 61.45% | 13.3 MB/s | 2960 MB/s |
+| zxc 0.15.0 -7 | 33.09% | 5.67 MB/s | 1866 MB/s | 57.34% | 9.49 MB/s | 1725 MB/s |
+| lz4hc 1.10.0 -9 | 36.75% | 25.6 MB/s | 2784 MB/s | 60.65% | 28.0 MB/s | 2963 MB/s |
+| sylz -11 (v2) | 36.37% | 5.24 MB/s | 3170 MB/s | 60.63% | 9.43 MB/s | 3127 MB/s |
+| sylz -12 (v2) | 36.12% | 2.52 MB/s | 3238 MB/s | 60.49% | 4.90 MB/s | 3181 MB/s |
+| sylz -e -1 (v3) | 39.50% | 181 MB/s | 1525 MB/s | 60.16% | 150 MB/s | 1175 MB/s |
+| sylz -e -6 (v3) | 35.83% | 41.6 MB/s | 2026 MB/s | 58.05% | 36.6 MB/s | 1368 MB/s |
+| sylz -e -10 (v3) | 34.82% | 19.5 MB/s | 2062 MB/s | 57.60% | 24.2 MB/s | 1397 MB/s |
+| sylz -e -11 (v3) | 34.29% | 4.99 MB/s | 2032 MB/s | 57.37% | 9.33 MB/s | 1441 MB/s |
+| sylz -e -12 (v3) | 34.06% | 2.52 MB/s | 2080 MB/s | 57.26% | 5.00 MB/s | 1442 MB/s |
+
+On silesia.tar sylz v3 beats zstd -1 on ratio at about twice its decompression speed, and decodes faster than zxc -7 one point behind it on ratio; it compresses far slower than zstd. On the mixed corpus zstd -1 is smaller: it entropy-codes matches and offsets too, which sylz does not yet.
+
 ## Every level (2026-10-18, CPU 20, one session)
 
 | level | silesia.tar | compress | decompress | mixed corpus | compress | decompress |

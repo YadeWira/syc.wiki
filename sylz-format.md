@@ -20,6 +20,23 @@ ext      := 255-run bytes: each byte adds itself, 255 means another
 
 Each sequence takes its literals from the front of the literal stream, then copies its match. Whatever is left in the literal stream after the last sequence is the end of the block. A block with no matches is a header with `ctrlLen = 0` followed by the data.
 
+## Format v3 (experimental)
+
+v2 plus optionally entropy-coded literals. **A v2 block is a valid v3 block**; a v3 block sets bit 31 of the first u32, which a v2-only decoder (zpaq-std's ZPAQSYLZ included) rejects as an impossible control length instead of misreading it.
+
+```
+block       := hdr:u32  control[ctrlLen]  litsection
+hdr         := ctrlLen | (bit 31: literals entropy-coded)
+litsection  := literals[...]                    bit 31 clear (as in v2)
+             | litCount:u32  chunk*             bit 31 set
+chunk       := 0x00 raw[c]
+             | 0x01 lengths[128] size1:u16 size2:u16 size3:u16 stream1..4
+```
+
+Chunks cover 65536 literals each (the last one fewer). A Huffman chunk is canonical, codes 1..11 bits; `lengths` packs symbol 2k's length in the low nibble of byte k and 2k+1's in the high nibble (0 = absent), and must form a complete prefix code over at least two symbols. Its c symbols are split into four runs of q = (c + 3) / 4 (the last one shorter), each in its own stream, LSB first (a code's first bit is the lowest unused bit, as in deflate); stream 4 ends where its last code does, and the chunks must take the rest of the block exactly. The encoder codes a chunk only when that saves at least 4% of it.
+
+The decoder decodes the chunks into a literal buffer first, then runs the v2 sequence decoder over it.
+
 ## Why two streams
 
 In a single interleaved stream (LZ4's layout) the next token sits after the current sequence's literals, so the decoder can't load it before it knows the literal length. With a separate control stream the next token is always 3 bytes on (plus the occasional extension), so consecutive sequences overlap in the CPU. This is the idea misa77's light format is built on.
