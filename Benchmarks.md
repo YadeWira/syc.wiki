@@ -13,7 +13,34 @@ taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar
 SYLZ_NOASM=1 taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar   # Pascal paths only
 ```
 
-## First levels (2026-10-17)
+## Format v2 (2026-10-17 23:18, load ~1)
+
+| codec | compress | decompress | ratio |
+|---|---|---|---|
+| lz4 1.10.0 | 544 MB/s | 3302 MB/s | 47.59% |
+| misa77 0.6.0 --1 | 284 MB/s | 3995 MB/s | 46.74% |
+| misa77 0.6.0 -0 | 171 MB/s | 3962 MB/s | 44.60% |
+| misa77 0.6.0 -1 | 51.8 MB/s | 4118 MB/s | 42.64% |
+| misa77 0.6.0 -3 | 11.3 MB/s | 3785 MB/s | 37.76% |
+| lizard 2.1 -10 | 436 MB/s | 2960 MB/s | 48.78% |
+| zstd 1.5.7 --fast=1 | 392 MB/s | 1402 MB/s | 41.01% |
+| zstd 1.5.7 -1 | 345 MB/s | 1146 MB/s | 34.53% |
+| lz4hc 1.10.0 -9 | 28.2 MB/s | 3230 MB/s | 36.75% |
+| **sylz -1** | **423 MB/s** | **3178 MB/s** | **44.18%** |
+| sylz -2 | 77.3 MB/s | 3069 MB/s | 40.75% |
+| **sylz -9** | 21.9 MB/s | 3229 MB/s | 36.60% |
+
+v1 against v2, same session:
+
+| | v1 decode | v2 decode | v1 ratio | v2 ratio |
+|---|---|---|---|---|
+| silesia -1 | 3000 MB/s | 3150 MB/s | 44.62% | 44.18% |
+| silesia -9 | 3209 MB/s | 3254 MB/s | 36.88% | 36.60% |
+| mixed -1 | 3143 MB/s | 3411 MB/s | 65.30% | 64.96% |
+| mixed -9 | 3196 MB/s | 3380 MB/s | 61.01% | 60.73% |
+
+## First levels, format v1 (2026-10-17 22:00, load 2-7)
+
 
 | codec | compress | decompress | ratio |
 |---|---|---|---|
