@@ -13,6 +13,27 @@ taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar
 SYLZ_NOASM=1 taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar   # Pascal paths only
 ```
 
+## Every level (2026-10-18, CPU 20, one session)
+
+| level | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
+|---|---|---|---|---|---|---|
+| --fast=2 | 48.64% | 550 MB/s | 3345 MB/s | 66.96% | 697 MB/s | 3366 MB/s |
+| --fast=1 | 46.51% | 482 MB/s | 3401 MB/s | 66.31% | 594 MB/s | 3245 MB/s |
+| -1 | 45.26% | 421 MB/s | 3436 MB/s | 65.86% | 493 MB/s | 3260 MB/s |
+| -2 | 44.20% | 316 MB/s | 3370 MB/s | 65.45% | 361 MB/s | 3259 MB/s |
+| -3 | 40.75% | 74.0 MB/s | 3139 MB/s | 62.60% | 52.3 MB/s | 2946 MB/s |
+| -4 | 39.35% | 66.9 MB/s | 3221 MB/s | 61.94% | 48.4 MB/s | 2956 MB/s |
+| -5 | 38.35% | 58.0 MB/s | 3237 MB/s | 61.50% | 45.9 MB/s | 3042 MB/s |
+| -6 | 37.65% | 47.1 MB/s | 3159 MB/s | 61.20% | 43.2 MB/s | 3151 MB/s |
+| -7 | 37.19% | 39.4 MB/s | 3177 MB/s | 61.01% | 39.8 MB/s | 3114 MB/s |
+| -8 | 36.89% | 32.7 MB/s | 3311 MB/s | 60.89% | 35.7 MB/s | 3107 MB/s |
+| -9 | 36.71% | 27.6 MB/s | 3325 MB/s | 60.81% | 31.3 MB/s | 3122 MB/s |
+| -10 | 36.60% | 22.0 MB/s | 3349 MB/s | 60.73% | 26.9 MB/s | 3148 MB/s |
+| **-11** | 36.37% | 5.79 MB/s | **3683 MB/s** | 60.63% | 9.98 MB/s | **3398 MB/s** |
+| **-12** | **36.12%** | 2.77 MB/s | 3351 MB/s | **60.49%** | 5.22 MB/s | 3326 MB/s |
+
+Single hash (--fast=2 .. -2), lazy hash chains (-3 .. -10), decode-aware optimal parser (-11, -12). Against zxc 0.15.0 -6 (36.28%, 2755 MB/s, 9.42 MB/s): -11 decodes 34% faster at about its ratio, -12 is smaller and 22% faster.
+
 ## Fast levels (2026-10-18 11:01, load ~2, one session)
 
 | codec | compress | decompress | ratio |
