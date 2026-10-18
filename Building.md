@@ -10,6 +10,48 @@ Free Pascal 3.2.2 (other 3.2.x should work).
 
 `build.sh` passes its arguments to `fpc`. Units go to `out/units`.
 
+## Cross compilers (Windows 32-bit, Linux arm64)
+
+The release builds come from an x86-64 Linux host with FPC 3.2.2 cross compilers built from source, no system install needed. On Debian, `fpc-source` ships without the generated Makefiles and a few files, so:
+
+```sh
+cp -r /usr/share/fpcsrc/3.2.2 src && cd src
+
+# compiler: Makefiles, messages
+(cd compiler && fpcmake -Tall)
+(cd rtl && fpcmake -Tall -r)
+mkdir -p compiler/msg && cp /usr/lib/x86_64-linux-gnu/fpc/3.2.2/msg/*.msg compiler/msg/
+(cd compiler && ppcx64 utils/msg2inc.pp -FEutils && ./utils/msg2inc msg/errore.msg msg msg)
+
+# cross compilers: PPC_TARGET = the CPU they generate code for
+make -C compiler compiler PPC_TARGET=i386    FPC=/usr/bin/ppcx64   # -> compiler/ppc386
+make -C compiler compiler PPC_TARGET=aarch64 FPC=/usr/bin/ppcx64   # -> compiler/ppca64
+
+# rtl/<cpu>/makefile.cpu is missing too: it only lists the CPU's .inc files
+for c in i386 aarch64; do
+  printf 'CPUNAMES=%s\nCPUINCNAMES=$(addsuffix .inc,$(CPUNAMES))\n' \
+    "$(cd rtl/$c && ls *.inc | sed 's/\.inc$//' | tr '\n' ' ')" > rtl/$c/makefile.cpu
+done
+
+# rtl/linux/aarch64/*prt0.as (start-up code) is missing: take it from the
+# release_3_2_2 tag of https://gitlab.com/freepascal.org/fpc/source
+
+make -C rtl/win32 all FPC=$PWD/compiler/ppc386 OS_TARGET=win32 CPU_TARGET=i386
+make -C rtl/linux all FPC=$PWD/compiler/ppca64 OS_TARGET=linux CPU_TARGET=aarch64 \
+  BINUTILSPREFIX=aarch64-linux-gnu-
+```
+
+Then, from the syc checkout:
+
+```sh
+FPC=$SRC/compiler/ppc386 ./build.sh -Twin32 -Fu$SRC/rtl/units/i386-win32
+FPC=$SRC/compiler/ppca64 ./build.sh -XPaarch64-linux-gnu- -Fu$SRC/rtl/units/aarch64-linux
+```
+
+Win32 links with FPC's internal linker; arm64 needs `aarch64-linux-gnu-as` and `-ld` (Debian `binutils-aarch64-linux-gnu`). The arm64 binaries are static and run on an x86-64 host through qemu-user, which is how the fuzzer is run for arm64.
+
+On 32-bit targets level 1 hashes 4 bytes instead of 5 (a 64-bit multiply is costly there), so its output differs from the 64-bit builds; every build reads every other's files. arm64 and x86-64 write identical bytes.
+
 ## Assembler paths
 
 On x86-64, `src/sylz.pas` uses two assembler routines (the decoder's fast loop, level 1's compressor), for both the SysV (Linux) and Microsoft x64 (Win64) calling conventions. Everywhere else, or with `-dSYLZ_PUREPASCAL`, the Pascal versions run. At run time `SylzUseAsm := False` switches to the Pascal paths; `sylzbench` does that with `SYLZ_NOASM=1`. Both paths give the same results, and the two level-1 compressors the same bytes.
