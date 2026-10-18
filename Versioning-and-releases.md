@@ -1,0 +1,10 @@
+# Versioning and releases
+
+| line | language | where | state |
+|---|---|---|---|
+| **v0.2.x** | Free Pascal | repository root | current |
+| v0.1.x | Rust | `legacy/rust/` | frozen; last release v0.1.29 |
+
+- **Every release is a pre-release until v1.0.0.** That includes all the v0.1.x ones.
+- Formats are not stable before v1.0.0: data written by one version may not open with the next. The CLI's container says so in its magic (`SYZ0`), and refuses versions it doesn't know.
+- The v0.1.x releases carry Linux x86-64 and Windows x86-64 binaries; v0.1.29 adds a Windows 7 32-bit build.
