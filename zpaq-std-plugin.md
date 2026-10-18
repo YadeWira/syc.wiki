@@ -5,6 +5,12 @@ sylz is available to [zpaq-std](https://github.com/YadeWira/zpaq-std) as `-ma:sy
 - Format: sylz **v2, frozen at tag v0.2.2**. A later sylz format would be a new codec name in zpaq-std.
 - Source: [`plugin/sylz_zpaqstd.pas`](https://github.com/YadeWira/syc/blob/master/plugin/sylz_zpaqstd.pas); binaries for Linux x86-64/arm64 and Windows x86-64/32-bit in the v0.2.2 release (`sylz-zpaqstd-*`, rename to `sylz.so` / `sylz.dll`).
 
+## Format identity (agreed with zpaq-std)
+
+The `library` field of `zs_codec` **starts with `"sylz format v2 "`** for as long as the plugin writes and reads format v2 (today: `"sylz format v2 (syc 0.2.2)"`). zpaq-std uses the plugin to decode blocks tagged `sylz2` only when it does. A plugin for a later format says `"sylz format v3 ..."` (and so on), never reusing an earlier prefix, and zpaq-std keeps decoding old v2 blocks with its own ZPAQL decoder (`ZPAQSYLZ`).
+
+zpaq-std's segments carry the original size (u32le) in front, and its ZPAQL decoder never writes more than that, so a damaged block can't expand without bound.
+
 ## Contract
 
 | | |
