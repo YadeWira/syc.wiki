@@ -27,4 +27,4 @@ A streaming archiver and compressor with its own LZ codecs, written from scratch
 
 ## Competitors
 
-misa77, lz5-ex, lizard (fast LZ); zstd, lz6 (LZ + entropy coding); ultra-fast-lzma2 (high ratio).
+misa77, lz5-ex, lizard, zxc (fast LZ); zstd, lz6 (LZ + entropy coding); ultra-fast-lzma2 (high ratio).

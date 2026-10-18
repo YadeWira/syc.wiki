@@ -13,6 +13,26 @@ taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar
 SYLZ_NOASM=1 taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar   # Pascal paths only
 ```
 
+## zxc (2026-10-18, load ~5)
+
+[zxc](https://github.com/hellobertrand/zxc) 0.15.0, same core, lzbench 2.4.1 without `-march=native` (zxc's own published numbers use it):
+
+| codec | compress | decompress | ratio |
+|---|---|---|---|
+| zxc -1 | 522 MB/s | 3936 MB/s | 61.76% |
+| zxc -2 | 364 MB/s | 3894 MB/s | 53.86% |
+| zxc -3 | 160 MB/s | 3422 MB/s | 46.65% |
+| zxc -4 | 117 MB/s | 3414 MB/s | 43.43% |
+| zxc -5 | 71.3 MB/s | 3407 MB/s | 40.83% |
+| zxc -6 | 9.42 MB/s | 2755 MB/s | 36.28% |
+| zxc -7 | 6.30 MB/s | 1856 MB/s | 33.09% |
+| lz4 (same run) | 515 MB/s | 3080 MB/s | 47.59% |
+| sylz -1 (same load) | 383 MB/s | 3103 MB/s | 44.18% |
+| sylz -2 | 73.4 MB/s | 2892 MB/s | 40.75% |
+| sylz -9 | 21.2 MB/s | 3333 MB/s | 36.60% |
+
+zxc leads around 40–46%, sylz around 36%; sylz compresses 3.3x faster at a similar ratio.
+
 ## Format v2 (2026-10-17 23:18, load ~1)
 
 | codec | compress | decompress | ratio |
