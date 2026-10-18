@@ -13,6 +13,26 @@ taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar
 SYLZ_NOASM=1 taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar   # Pascal paths only
 ```
 
+## Every level, v0.2.5 (2026-10-18 13:40, CPU 20, one session)
+
+| level | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
+|---|---|---|---|---|---|---|
+| -0 | 46.51% | 518 MB/s | 3314 MB/s | 66.31% | 715 MB/s | 3528 MB/s |
+| -1 | 44.55% | 482 MB/s | 3298 MB/s | 65.59% | 652 MB/s | 3523 MB/s |
+| -2 | 44.19% | 457 MB/s | 3287 MB/s | 65.45% | 578 MB/s | 3300 MB/s |
+| -3 | 40.75% | 71.6 MB/s | 3037 MB/s | 62.60% | 53.7 MB/s | 3184 MB/s |
+| -4 | 39.35% | 61.8 MB/s | 2997 MB/s | 61.94% | 51.5 MB/s | 3250 MB/s |
+| -5 | 38.35% | 53.3 MB/s | 3042 MB/s | 61.50% | 48.4 MB/s | 3325 MB/s |
+| -6 | 37.65% | 45.4 MB/s | 3064 MB/s | 61.20% | 45.0 MB/s | 3341 MB/s |
+| -7 | 36.89% | 31.8 MB/s | 3223 MB/s | 60.89% | 37.5 MB/s | 3370 MB/s |
+| -8 | 36.60% | 20.9 MB/s | 3131 MB/s | 60.73% | 28.2 MB/s | 3416 MB/s |
+| **-9** | 36.37% | 5.59 MB/s | **3592 MB/s** | 60.63% | 10.1 MB/s | **3552 MB/s** |
+| **-10** | **36.12%** | 2.72 MB/s | 3536 MB/s | **60.49%** | 5.21 MB/s | 3422 MB/s |
+
+Single hash with 16-bit position tables of 2^13, 2^15 and 2^16 entries (-0 .. -2), lazy hash chains with 2, 4, 8, 16, 64 and 256 attempts (-3 .. -8), decode-aware optimal parser (-9, -10). In the same session lz4 1.10.0 made 501 MB/s, 3073 MB/s, 47.59% and zstd 1.5.7 -1 315 MB/s, 1054 MB/s, 34.53%; this session ran about 5% slower than the one in the README.
+
+The sections below use the level numbers of v0.2.4 and earlier: `--fast=2`, `--fast=1`, `-1` .. `-12`. From v0.2.5, old -3 .. -6 are the same as new -3 .. -6, old -8 is new -7, old -10 is new -8, and old -11, -12 are new -9, -10. The old fast levels were replaced by -0 .. -2.
+
 ## Format v3 and zstd (2026-10-18 12:17, CPU 20, load ~6, one session)
 
 | codec | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
@@ -36,7 +56,7 @@ SYLZ_NOASM=1 taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar   # Pascal paths
 
 On silesia.tar sylz v3 beats zstd -1 on ratio at about twice its decompression speed, and decodes faster than zxc -7 one point behind it on ratio; it compresses far slower than zstd. On the mixed corpus zstd -1 is smaller: it entropy-codes matches and offsets too, which sylz does not yet.
 
-## Every level (2026-10-18, CPU 20, one session)
+## Every level, v0.2.4 numbering (2026-10-18, CPU 20, one session)
 
 | level | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
 |---|---|---|---|---|---|---|

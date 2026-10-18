@@ -7,26 +7,28 @@ sylz is available to [zpaq-std](https://github.com/YadeWira/zpaq-std) as `-ma:sy
 
 ## Format identity (agreed with zpaq-std)
 
-The `library` field of `zs_codec` **starts with `"sylz format v2 "`** for as long as the plugin writes and reads format v2 (today: `"sylz format v2 (syc 0.2.2)"`). zpaq-std uses the plugin to decode blocks tagged `sylz2` only when it does. A plugin for a later format says `"sylz format v3 ..."` (and so on), never reusing an earlier prefix, and zpaq-std keeps decoding old v2 blocks with its own ZPAQL decoder (`ZPAQSYLZ`).
+The `library` field of `zs_codec` **starts with `"sylz format v2 "`** for as long as the plugin writes and reads format v2 (today: `"sylz format v2 (syc 0.2.5)"`). zpaq-std uses the plugin to decode blocks tagged `sylz2` only when it does. A plugin for a later format says `"sylz format v3 ..."` (and so on), never reusing an earlier prefix, and zpaq-std keeps decoding old v2 blocks with its own ZPAQL decoder (`ZPAQSYLZ`).
 
 zpaq-std's segments carry the original size (u32le) in front, and its ZPAQL decoder never writes more than that, so a damaged block can't expand without bound.
 
 ## Levels in zpaq-std
 
-zpaq-std writes sylz's fast levels with a leading zero: `-ma:sylz:02` is sylz level −2 (`--fast=2`), `-ma:sylz:01` is −1 (`--fast=1`); `0` is the default (1), and 1–12 are as in sylz. Negative levels travel in the block tag (`sylz2:-2:...`). From syc v0.2.3 the plugin reports `min_level = -2`.
+From syc v0.2.5 sylz has eleven levels, 0–10 (default 1), and the plugin reports `min_level = 0`, `max_level = 10`. Level 0 is a real level, the fastest; how zpaq-std maps its own level 0 (its default) is up to zpaq-std.
+
+Up to v0.2.4 the levels were −2..12: zpaq-std wrote the fast levels with a leading zero (`-ma:sylz:02` = −2, `-ma:sylz:01` = −1), `0` was the default (1), and negative levels travelled in the block tag (`sylz2:-2:...`). The level is only a compressor setting: every block decodes the same whatever level made it.
 
 ## Contract
 
 | | |
 |---|---|
-| levels | 1–12 |
+| levels | 0–10 |
 | `bound(n, level)` | `SylzBound(n)`; 0 for blocks over 2 GiB − 64 KiB (32-bit match positions) |
 | `compress` | never writes past `cap`; −1 if `cap` is too small, −2 (`ZS_ERR_MEMORY`) if an allocation fails |
 | `decompress` | needs the exact original size (`cap`); `param` unused; −1 on a damaged stream, never reads or writes outside the buffers |
 | `query`, `data` | NULL |
 | threads | safe to call from several threads at once (thread-safe RTL heap, no mutable global state) |
 
-On 32-bit targets level 1 hashes 4 bytes instead of 5, so its output differs from the 64-bit builds' (both decode everywhere).
+On 32-bit targets the fast levels (0–2) hash 4 bytes instead of 6, so their output differs from the 64-bit builds' (both decode everywhere).
 
 ## Building
 
