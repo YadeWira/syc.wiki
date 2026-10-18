@@ -1,0 +1,42 @@
+# zpaq-std plugin
+
+sylz is available to [zpaq-std](https://github.com/YadeWira/zpaq-std) as `-ma:sylz` (experimental there), through its plugin ABI 1 (`compressors/plug/zs_codec.h`): a shared library in zpaq-std's `codecs/` folder exporting one C function, `zpaqstd_codec_v1`, which returns a static `zs_codec`. zpaq-std ships its own ZPAQL decoder for the format, so archives open in any zpaq, with or without the plugin.
+
+- Format: sylz **v2, frozen at tag v0.2.2**. A later sylz format would be a new codec name in zpaq-std.
+- Source: [`plugin/sylz_zpaqstd.pas`](https://github.com/YadeWira/syc/blob/master/plugin/sylz_zpaqstd.pas); binaries for Linux x86-64/arm64 and Windows x86-64/32-bit in the v0.2.2 release (`sylz-zpaqstd-*`, rename to `sylz.so` / `sylz.dll`).
+
+## Contract
+
+| | |
+|---|---|
+| levels | 1–12 |
+| `bound(n, level)` | `SylzBound(n)`; 0 for blocks over 2 GiB − 64 KiB (32-bit match positions) |
+| `compress` | never writes past `cap`; −1 if `cap` is too small, −2 (`ZS_ERR_MEMORY`) if an allocation fails |
+| `decompress` | needs the exact original size (`cap`); `param` unused; −1 on a damaged stream, never reads or writes outside the buffers |
+| `query`, `data` | NULL |
+| threads | safe to call from several threads at once (thread-safe RTL heap, no mutable global state) |
+
+On 32-bit targets level 1 hashes 4 bytes instead of 5, so its output differs from the 64-bit builds' (both decode everywhere).
+
+## Building
+
+```sh
+plugin/build.sh linux-x86_64
+plugin/build.sh win64
+FPC=$SRC/compiler/ppc386 plugin/build.sh win32 -Fu$SRC/rtl/units/i386-win32
+FPC=$SRC/compiler/ppca64 plugin/build.sh linux-arm64 -Fu$SRC/rtl/units/aarch64-linux \
+  -Fl/usr/lib/gcc-cross/aarch64-linux-gnu/14 -Fl/usr/aarch64-linux-gnu/lib
+```
+
+Cross compilers: [[Building]]. The arm64 library links against libc (pthreads, for `cthreads`), hence the gcc cross directories.
+
+## Test
+
+`plugin/test_plugin.c` loads a plugin like zpaq-std (`dlopen` / `LoadLibrary`) and checks: the entry and ABI fields; roundtrips of every file at every level; guard bytes past `cap` for `compress` (also with `cap` too small) and `decompress`; 20 corrupted copies and a truncated one per file and level; 8 threads compressing and decompressing at once; and that loading the library leaves the floating-point state (MXCSR, and the x87 control word on 32-bit x86) unchanged.
+
+```sh
+cc -O2 -pthread plugin/test_plugin.c -o out/test_plugin -ldl
+out/test_plugin out/plugin/linux-x86_64/sylz.so FILES...
+```
+
+Passes on Linux x86-64, Linux arm64 (qemu-user), Windows 10 x64 and Windows 7 SP1 (32-bit plugin under WoW64).

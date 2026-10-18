@@ -1,6 +1,8 @@
 # sylz format
 
-Format **v2** (since 2026-10-17; v0.2.0–0.2.1 wrote v1). One block per call: the caller stores the decoded size (the CLI's container does). Little-endian throughout.
+Format **v2**, **frozen at tag [v0.2.2](https://github.com/YadeWira/syc/tree/v0.2.2)** (commit `24638678e90691faad11ce1cdbcac7fa1ea2f427`); v0.2.0–0.2.1 wrote v1. The token table is `SYLZ_TOKENS` in [`src/sylz.pas` at v0.2.2](https://github.com/YadeWira/syc/blob/v0.2.2/src/sylz.pas).
+
+Frozen means: zpaq-std decodes this format with its own ZPAQL decoder, so any later change to the block format is a new format (v3) under a new codec name, and v2 stays as it is here. One block per call: the caller stores the decoded size (the CLI's container does). Little-endian throughout.
 
 ```
 block    := ctrlLen:u32  control[ctrlLen]  literals[...]
