@@ -13,6 +13,26 @@ taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar
 SYLZ_NOASM=1 taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar   # Pascal paths only
 ```
 
+## Fast levels (2026-10-18 11:01, load ~2, one session)
+
+| codec | compress | decompress | ratio |
+|---|---|---|---|
+| lz4 1.10.0 | 492 MB/s | 2979 MB/s | 47.59% |
+| lz4 --fast -4 | 598 MB/s | 3039 MB/s | 51.45% |
+| zxc 0.15.0 -2 | 330 MB/s | 3923 MB/s | 53.86% |
+| zxc 0.15.0 -3 | 159 MB/s | 3464 MB/s | 46.65% |
+| zxc 0.15.0 -4 | 117 MB/s | 3421 MB/s | 43.43% |
+| zxc 0.15.0 -5 | 69.8 MB/s | 3454 MB/s | 40.83% |
+| misa77 0.6.0 --1 | 277 MB/s | 3979 MB/s | 46.74% |
+| misa77 0.6.0 -0 | 171 MB/s | 3963 MB/s | 44.60% |
+| **sylz --fast=2** | 565 MB/s | 3364 MB/s | 48.64% |
+| **sylz --fast=1** | 508 MB/s | 3433 MB/s | 46.51% |
+| **sylz -1** | 432 MB/s | 3421 MB/s | 45.26% |
+| **sylz -2** | 322 MB/s | 3245 MB/s | 44.20% |
+| sylz -3 | 73.7 MB/s | 3002 MB/s | 40.75% |
+
+The fast levels hash 6 bytes (5 before 2026-10-18) and differ only in the hash table size: 2^12, 2^13, 2^14, 2^16. The sweep behind it is in NOTES.md.
+
 ## zxc (2026-10-18, load ~5)
 
 [zxc](https://github.com/hellobertrand/zxc) 0.15.0, same core, lzbench 2.4.1 without `-march=native` (zxc's own published numbers use it):
