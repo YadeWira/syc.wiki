@@ -11,6 +11,10 @@ The `library` field of `zs_codec` **starts with `"sylz format v2 "`** for as lon
 
 zpaq-std's segments carry the original size (u32le) in front, and its ZPAQL decoder never writes more than that, so a damaged block can't expand without bound.
 
+## Levels in zpaq-std
+
+zpaq-std writes sylz's fast levels with a leading zero: `-ma:sylz:02` is sylz level −2 (`--fast=2`), `-ma:sylz:01` is −1 (`--fast=1`); `0` is the default (1), and 1–12 are as in sylz. Negative levels travel in the block tag (`sylz2:-2:...`). From syc v0.2.3 the plugin reports `min_level = -2`.
+
 ## Contract
 
 | | |
