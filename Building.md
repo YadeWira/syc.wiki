@@ -72,8 +72,11 @@ Per case: random, small-alphabet, periodic, run-heavy, long-match or real-file i
 
 ## Legacy Rust
 
+The v0.1.x sources are archived in `legacy/rust/syc-rust-v0.1.29.zip`:
+
 ```sh
 cd legacy/rust
+unzip syc-rust-v0.1.29.zip
 cargo build --release
 cargo +1.77.2 build --release --target i686-pc-windows-gnu   # Windows 7 32-bit
 ```
