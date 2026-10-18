@@ -13,9 +13,9 @@ zpaq-std's segments carry the original size (u32le) in front, and its ZPAQL deco
 
 ## Levels in zpaq-std
 
-From syc v0.2.5 sylz has eleven levels, 0–10 (default 1), and the plugin reports `min_level = 0`, `max_level = 10`. Level 0 is a real level, the fastest; how zpaq-std maps its own level 0 (its default) is up to zpaq-std.
+From syc v0.2.5 sylz has eleven levels, 0–10 (default 1), and the plugin reports `min_level = 0`, `max_level = 10`. zpaq-std uses the same numbers: `-ma:sylz:0` .. `-ma:sylz:10`, 0 is sylz's fastest level, the default is 1 (zpaq-std no longer turns 0 into the default for sylz). sylz.pas uses the unit sylzhuf.pas (format v3's Huffman coder), so a vendored copy needs both files.
 
-Up to v0.2.4 the levels were −2..12: zpaq-std wrote the fast levels with a leading zero (`-ma:sylz:02` = −2, `-ma:sylz:01` = −1), `0` was the default (1), and negative levels travelled in the block tag (`sylz2:-2:...`). The level is only a compressor setting: every block decodes the same whatever level made it.
+Up to v0.2.4 the levels were −2..12. The level is only a compressor setting: every block decodes the same whatever level made it.
 
 ## Contract
 
