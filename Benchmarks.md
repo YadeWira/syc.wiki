@@ -31,7 +31,7 @@ SYLZ_NOASM=1 taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar   # Pascal paths
 
 Single hash with 16-bit position tables of 2^13, 2^15 and 2^16 entries (-0 .. -2), lazy hash chains with 2, 4, 8, 16, 64 and 256 attempts (-3 .. -8), decode-aware optimal parser (-9, -10). In the same session lz4 1.10.0 made 501 MB/s, 3073 MB/s, 47.59% and zstd 1.5.7 -1 315 MB/s, 1054 MB/s, 34.53%; this session ran about 5% slower than the one in the README.
 
-The sections below use the level numbers of v0.2.4 and earlier: `--fast=2`, `--fast=1`, `-1` .. `-12`. From v0.2.5, old -3 .. -6 are the same as new -3 .. -6, old -8 is new -7, old -10 is new -8, and old -11, -12 are new -9, -10. The old fast levels were replaced by -0 .. -2.
+The sections below use the level numbers of v0.2.4 and earlier: `--fast=2`, `--fast=1`, `-1` .. `-12`. They also write format v3 as `-e`, which is `-ec` (extra compression) from the CLI after v0.2.5. From v0.2.5, old -3 .. -6 are the same as new -3 .. -6, old -8 is new -7, old -10 is new -8, and old -11, -12 are new -9, -10. The old fast levels were replaced by -0 .. -2.
 
 ## Format v3 and zstd (2026-10-18 12:17, CPU 20, load ~6, one session)
 
