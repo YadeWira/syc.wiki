@@ -4,11 +4,13 @@ Rough order; nothing here is a promise.
 
 ## sylz
 
-- Decoder: find where the ~15 cycles per sequence go (needs `perf`) and close the gap to misa77 (3907 MB/s at the same ratio).
-- Levels 2–4: today level 1 compresses at 402 MB/s and level 2 at 76; there is room for levels in between.
-- Optimal parsing for the high levels: better ratio at the same decode speed.
+- Levels 4–8 (hash chains): level 4 compresses at ~60 MB/s, a third of level 3, and on some files (dickens) to a worse ratio. They insert and search every position and wait on their head table; the two-table design of levels 2–3 points the way.
+- Format v3 (`-ec`): decodes at ~2200–2400 MB/s against v2's ~3100–3400, with the Huffman decoder at this CPU's limit (latency bound). Options: decode the literal chunks on a second thread, a higher minimum gain per chunk, or accept it as a slower high-ratio mode. Not frozen until that is settled.
+- Entropy-coding tokens and offsets too (order-0 per chunk promised ~30.5% at the top level).
 - i386 assembler (32-bit Windows 7 and Linux).
 - A "heavy" variant with a larger window for the high levels.
+
+Done: decoder profiled and tuned (format v2's token table, assembler fast loop); fast levels 0–1 (16-bit tables, closed 2026-10-18); levels 2–3 rebuilt on two hash tables (v0.2.6); decode-aware optimal parsing at levels 9–10.
 
 ## Beyond sylz
 

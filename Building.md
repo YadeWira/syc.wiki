@@ -50,11 +50,11 @@ FPC=$SRC/compiler/ppca64 ./build.sh -XPaarch64-linux-gnu- -Fu$SRC/rtl/units/aarc
 
 Win32 links with FPC's internal linker; arm64 needs `aarch64-linux-gnu-as` and `-ld` (Debian `binutils-aarch64-linux-gnu`). The arm64 binaries are static and run on an x86-64 host through qemu-user, which is how the fuzzer is run for arm64.
 
-On 32-bit targets level 1 hashes 4 bytes instead of 5 (a 64-bit multiply is costly there), so its output differs from the 64-bit builds; every build reads every other's files. arm64 and x86-64 write identical bytes.
+On 32-bit targets levels 0–3 hash with 32-bit multiplies only (levels 0–1 on 4 bytes instead of 6; levels 2–3's long table on two overlapping 4-byte words), since a 64-bit multiply is costly there, so their output differs from the 64-bit builds; every build reads every other's files. arm64 and x86-64 write identical bytes.
 
 ## Assembler paths
 
-On x86-64, `src/sylz.pas` uses two assembler routines (the decoder's fast loop, level 1's compressor), for both the SysV (Linux) and Microsoft x64 (Win64) calling conventions. Everywhere else, or with `-dSYLZ_PUREPASCAL`, the Pascal versions run. At run time `SylzUseAsm := False` switches to the Pascal paths; `sylzbench` does that with `SYLZ_NOASM=1`. Both paths give the same results, and the two level-1 compressors the same bytes.
+On x86-64, `src/sylz.pas` uses three assembler routines (the decoder's fast loop, the compressor of levels 0–1, the compressor of levels 2–3) and `src/sylzhuf.pas` two (format v3's Huffman bulk loop, with BMI2's `shrx` when cpuid reports it, and without), for both the SysV (Linux) and Microsoft x64 (Win64) calling conventions. Everywhere else, or with `-dSYLZ_PUREPASCAL`, the Pascal versions run. At run time `SylzUseAsm := False` switches sylz to the Pascal paths (`sylzbench`: `SYLZ_NOASM=1`), and `HufUseAsm` / `HufUseBmi2` the Huffman decoder (`SYLZ_NOBMI2=1`). Both paths give the same results, and the assembler and Pascal compressors the same bytes.
 
 ## Tests
 
@@ -63,11 +63,11 @@ fpc -O3 -Fusrc -FUout/units -FEout tests/sylzfuzz.pas
 out/sylzfuzz 3000 SAMPLE-FILES...
 ```
 
-Per case: random, small-alphabet, periodic, run-heavy, long-match or real-file input (slices of the sample files), any level; roundtrip; compress again with the other code path and compare bytes; decode four corrupted copies and a truncated one, and decode into a buffer one byte short. All buffers sit flush against a `PROT_NONE` guard page, so any out-of-bounds access faults. Linux only.
+Per case: random, small-alphabet, periodic, run-heavy, long-match or real-file input (slices of the sample files), any level, format v2 or v3 at random; roundtrip; compress again with the other code path and compare bytes; the Huffman decoder rotates through Pascal, assembler and assembler with BMI2; decode four corrupted copies and a truncated one, and decode into a buffer one byte short. All buffers sit flush against a `PROT_NONE` guard page, so any out-of-bounds access faults. Linux only.
 
 ## Tools
 
-- `out/sylzbench [-l LEVELS] [-t SECONDS] FILE...` — in-memory benchmark. `SYLZ_DUMP=prefix` writes each compressed block to `prefix.LEVEL`.
+- `out/sylzbench [-l LEVELS] [-t SECONDS] [-ec] FILE...` — in-memory benchmark. `SYLZ_DUMP=prefix` writes each compressed block to `prefix.LEVEL`; `SYLZ_LOAD=prefix` decodes those blocks instead of compressing (decode-only timing; one file per prefix).
 - `bench/sylzstats.pas` — literal/match/offset histograms and repeat-offset rates of a dumped block.
 
 ## Legacy Rust
