@@ -13,6 +13,48 @@ taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar
 SYLZ_NOASM=1 taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar   # Pascal paths only
 ```
 
+## Every level, v0.2.6 (2026-10-19, CPU 20, one session)
+
+| level | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
+|---|---|---|---|---|---|---|
+| -0 | 46.51% | 507 MB/s | 3150 MB/s | 66.31% | 636 MB/s | 3083 MB/s |
+| -1 | 44.55% | 455 MB/s | 3143 MB/s | 65.59% | 575 MB/s | 3129 MB/s |
+| **-2** | 40.89% | 255 MB/s | 2955 MB/s | 63.29% | 249 MB/s | 3065 MB/s |
+| **-3** | 39.99% | 189 MB/s | 2990 MB/s | 62.89% | 190 MB/s | 3011 MB/s |
+| -4 | 39.35% | 60.9 MB/s | 2975 MB/s | 61.94% | 46.8 MB/s | 2931 MB/s |
+| -5 | 38.35% | 52.7 MB/s | 3031 MB/s | 61.50% | 43.8 MB/s | 2958 MB/s |
+| -6 | 37.65% | 44.4 MB/s | 3060 MB/s | 61.20% | 41.4 MB/s | 3168 MB/s |
+| -7 | 36.89% | 30.2 MB/s | 3100 MB/s | 60.89% | 33.6 MB/s | 2939 MB/s |
+| -8 | 36.60% | 19.3 MB/s | 3087 MB/s | 60.73% | 25.3 MB/s | 3120 MB/s |
+| -9 | 36.37% | 5.29 MB/s | 3397 MB/s | 60.63% | 9.91 MB/s | 3513 MB/s |
+| -10 | 36.12% | 2.50 MB/s | 3171 MB/s | 60.49% | 5.27 MB/s | 3488 MB/s |
+| -ec -8 | 34.82% | 20.2 MB/s | 2190 MB/s | 57.60% | 25.6 MB/s | 1630 MB/s |
+| -ec -9 | 34.29% | 5.47 MB/s | 2273 MB/s | 57.37% | 10.3 MB/s | 1630 MB/s |
+| -ec -10 | 34.06% | 2.75 MB/s | 2411 MB/s | 57.26% | 5.42 MB/s | 1651 MB/s |
+
+Single hash (-0, -1), two hash tables keyed on 6 and 4 bytes (-2 greedy, -3 lazy; new in v0.2.6), lazy hash chains with 4 to 256 attempts (-4 .. -8), decode-aware optimal parser (-9, -10). `-ec` is format v3 (experimental).
+
+Competitors in the same session (lzbench 2.4.1, GCC 14.2):
+
+| codec | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
+|---|---|---|---|---|---|---|
+| lz4 1.10.0 | 47.59% | 518 MB/s | 3199 MB/s | 66.17% | 789 MB/s | 3527 MB/s |
+| lz4hc 1.10.0 -2 | 42.05% | 229 MB/s | 2861 MB/s | 63.84% | 246 MB/s | 3304 MB/s |
+| lz4hc 1.10.0 -9 | 36.75% | 26.5 MB/s | 3103 MB/s | 60.65% | 31.4 MB/s | 3528 MB/s |
+| lizard 2.1 -12 | 40.68% | 115 MB/s | 2785 MB/s | 63.38% | 100 MB/s | 3328 MB/s |
+| misa77 0.6.0 --1 | 46.74% | 265 MB/s | 3914 MB/s | 68.12% | 313 MB/s | 3850 MB/s |
+| misa77 0.6.0 -0 | 44.60% | 160 MB/s | 3853 MB/s | 66.80% | 175 MB/s | 4038 MB/s |
+| zxc 0.15.0 -3 | 46.65% | 151 MB/s | 3413 MB/s | 71.89% | 284 MB/s | 3523 MB/s |
+| zxc 0.15.0 -4 | 43.43% | 110 MB/s | 3355 MB/s | 67.54% | 192 MB/s | 3646 MB/s |
+| zxc 0.15.0 -5 | 40.83% | 67.0 MB/s | 3344 MB/s | 63.75% | 103 MB/s | 3496 MB/s |
+| zxc 0.15.0 -6 | 36.28% | 9.10 MB/s | 2888 MB/s | 61.45% | 15.0 MB/s | 3206 MB/s |
+| zxc 0.15.0 -7 | 33.09% | 6.38 MB/s | 1956 MB/s | 57.34% | 10.5 MB/s | 1748 MB/s |
+| zstd 1.5.7 -1 | 34.53% | 344 MB/s | 1115 MB/s | 56.14% | 430 MB/s | 1215 MB/s |
+| zstd 1.5.7 -2 | 32.70% | 240 MB/s | 811 MB/s | 54.88% | 320 MB/s | 1114 MB/s |
+| zstd 1.5.7 -3 | 31.20% | 161 MB/s | 700 MB/s | 52.80% | 174 MB/s | 1007 MB/s |
+
+On both corpora -2 is smaller and faster than lz4hc -2 (LZ4MID), and -3 smaller than lizard -12 at 1.6-1.9x its speed.
+
 ## Every level, v0.2.5 (2026-10-18 13:40, CPU 20, one session)
 
 | level | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
