@@ -13,6 +13,26 @@ taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar
 SYLZ_NOASM=1 taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar   # Pascal paths only
 ```
 
+## Format v3 (-ec), every level, v0.2.13 (2026-10-23, CPU 20, one session, load ~4)
+
+v0.2.13 renumbers -ec: -ec 0 .. 8 parse as v2's 2 .. 10, and -ec 9 / 10 are new, the optimal parser with each literal priced by its Huffman code (a first parse counts the literals per 256 KiB region; their code lengths plus 1 bit price the parse that is emitted). v2 levels unchanged.
+
+| -ec level | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
+|---|---|---|---|---|---|---|
+| 0 | 38.80% | 179 MB/s | 2121 MB/s | 59.78% | 135 MB/s | 1429 MB/s |
+| 1 | 37.99% | 150 MB/s | 2064 MB/s | 59.46% | 118 MB/s | 1434 MB/s |
+| 2 | 36.72% | 75.5 MB/s | 1979 MB/s | 58.30% | 55.2 MB/s | 1474 MB/s |
+| 3 | 35.79% | 56.2 MB/s | 2120 MB/s | 57.86% | 39.5 MB/s | 1468 MB/s |
+| 4 | 35.18% | 44.0 MB/s | 2140 MB/s | 57.62% | 32.9 MB/s | 1436 MB/s |
+| 5 | 34.80% | 34.2 MB/s | 2137 MB/s | 57.48% | 29.5 MB/s | 1542 MB/s |
+| 6 | 34.47% | 20.8 MB/s | 2164 MB/s | 57.35% | 22.0 MB/s | 1550 MB/s |
+| 7 | 33.99% | 7.47 MB/s | 2241 MB/s | 57.19% | 11.1 MB/s | 1574 MB/s |
+| 8 | 33.98% | 6.35 MB/s | 2282 MB/s | 57.15% | 8.28 MB/s | 1585 MB/s |
+| **9** | **33.61%** | 3.75 MB/s | 2126 MB/s | **56.94%** | 5.78 MB/s | 1541 MB/s |
+| **10** | **33.60%** | 3.13 MB/s | 2107 MB/s | **56.91%** | 4.25 MB/s | 1596 MB/s |
+
+Same session: v2 -10 36.03% at 3498 MB/s decode (mixed 60.39%, 3635 MB/s); zstd 1.5.7 -1 34.53% at 329 / 1061 MB/s (mixed 56.14%, 396 / 1129), -2 32.70% at 230 / 793, -3 31.20% at 157 / 693; zxc 0.15.0 -7 33.09% at 6.04 / 1905 MB/s (mixed 57.34%, 10.0 / 1786). One thread: decoding is Huffman then LZ, one after the other; a second thread for Huffman is next.
+
 ## Every level, v0.2.11 (2026-10-23, CPU 20, one session, load ~4: speeds vary by ~10%)
 
 | level | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
