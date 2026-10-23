@@ -13,6 +13,70 @@ taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar
 SYLZ_NOASM=1 taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar   # Pascal paths only
 ```
 
+## Every level, v0.2.11 (2026-10-23, CPU 20, one session, load ~4: speeds vary by ~10%)
+
+| level | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
+|---|---|---|---|---|---|---|
+| -0 | 46.51% | 480 MB/s | 3070 MB/s | 66.31% | 678 MB/s | 3491 MB/s |
+| -1 | 44.55% | 442 MB/s | 3136 MB/s | 65.59% | 633 MB/s | 3407 MB/s |
+| -2 | 40.89% | 235 MB/s | 2978 MB/s | 63.29% | 277 MB/s | 3163 MB/s |
+| -3 | 39.99% | 187 MB/s | 2958 MB/s | 62.89% | 204 MB/s | 3194 MB/s |
+| -4 | 38.80% | 85.9 MB/s | 2976 MB/s | 61.55% | 69.8 MB/s | 3239 MB/s |
+| -5 | 37.78% | 61.9 MB/s | 3029 MB/s | 61.10% | 47.9 MB/s | 3304 MB/s |
+| -6 | 37.13% | 46.2 MB/s | 3061 MB/s | 60.83% | 39.4 MB/s | 3227 MB/s |
+| -7 | 36.73% | 35.7 MB/s | 3113 MB/s | 60.68% | 33.6 MB/s | 3287 MB/s |
+| -8 | 36.38% | 22.0 MB/s | 3135 MB/s | 60.55% | 23.9 MB/s | 3295 MB/s |
+| -9 | 36.04% | 7.65 MB/s | 3449 MB/s | 60.42% | 11.4 MB/s | 3300 MB/s |
+| -10 | 36.03% | 6.45 MB/s | 3393 MB/s | 60.39% | 8.37 MB/s | 3481 MB/s |
+| -ec -8 | 34.47% | 21.6 MB/s | 2181 MB/s | 57.35% | 24.0 MB/s | 1597 MB/s |
+| -ec -9 | 33.99% | 7.44 MB/s | 2219 MB/s | 57.19% | 11.3 MB/s | 1552 MB/s |
+| -ec -10 | 33.98% | 6.37 MB/s | 2254 MB/s | 57.15% | 8.56 MB/s | 1662 MB/s |
+
+v0.2.11 writes the same bytes as v0.2.10 at every level. New: C (src/sylzc.c) for the fast paths of 32-bit Windows and arm64 (see below), and on x86_64 the parse of -4 .. -8 and the candidate pass of -9 / -10 in C over the assembler searches (cycles: -4 1.15x faster, -6 1.07x, -8 1.05x, -9 1.02x).
+
+Competitors in the same session (lzbench 2.4.1, GCC 14.2):
+
+| codec | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
+|---|---|---|---|---|---|---|
+| lz4 1.10.0 | 47.59% | 507 MB/s | 3132 MB/s | 66.17% | 734 MB/s | 3508 MB/s |
+| lz4hc 1.10.0 -2 | 42.05% | 224 MB/s | 2805 MB/s | 63.84% | 245 MB/s | 3367 MB/s |
+| lz4hc 1.10.0 -3 | 38.38% | 67.9 MB/s | 2823 MB/s | 61.30% | 52.6 MB/s | 3340 MB/s |
+| lz4hc 1.10.0 -4 | 37.65% | 57.6 MB/s | 2878 MB/s | 61.00% | 48.3 MB/s | 3517 MB/s |
+| lz4hc 1.10.0 -6 | 36.98% | 42.4 MB/s | 3064 MB/s | 60.76% | 42.6 MB/s | 3476 MB/s |
+| lz4hc 1.10.0 -9 | 36.75% | 27.0 MB/s | 3050 MB/s | 60.65% | 29.6 MB/s | 3377 MB/s |
+| lz4hc 1.10.0 -12 | 36.45% | 9.39 MB/s | 3200 MB/s | 60.52% | 9.73 MB/s | 3385 MB/s |
+| lizard 2.1 -12 | 40.68% | 115 MB/s | 2791 MB/s | 63.38% | 97.0 MB/s | 3325 MB/s |
+| lizard 2.1 -19 | 36.52% | 3.78 MB/s | 2879 MB/s | 60.76% | 4.85 MB/s | 3079 MB/s |
+| misa77 0.6.0 --1 | 46.74% | 265 MB/s | 4069 MB/s | 68.12% | 298 MB/s | 3746 MB/s |
+| misa77 0.6.0 -0 | 44.60% | 166 MB/s | 3961 MB/s | 66.80% | 166 MB/s | 3855 MB/s |
+| misa77 0.6.0 -3 | 37.76% | 10.3 MB/s | 3874 MB/s | 62.46% | 10.3 MB/s | 3783 MB/s |
+| zxc 0.15.0 -3 | 46.65% | 155 MB/s | 3457 MB/s | 71.89% | 267 MB/s | 3291 MB/s |
+| zxc 0.15.0 -4 | 43.43% | 114 MB/s | 3442 MB/s | 67.54% | 190 MB/s | 3698 MB/s |
+| zxc 0.15.0 -5 | 40.83% | 68.8 MB/s | 3431 MB/s | 63.75% | 104 MB/s | 3722 MB/s |
+| zxc 0.15.0 -6 | 36.28% | 9.31 MB/s | 2891 MB/s | 61.45% | 15.3 MB/s | 3400 MB/s |
+| zxc 0.15.0 -7 | 33.09% | 6.41 MB/s | 1978 MB/s | 57.34% | 10.7 MB/s | 1823 MB/s |
+| zstd 1.5.7 -1 | 34.53% | 350 MB/s | 1135 MB/s | 56.14% | 409 MB/s | 1250 MB/s |
+| zstd 1.5.7 -2 | 32.70% | 238 MB/s | 814 MB/s | 54.88% | 325 MB/s | 1152 MB/s |
+| zstd 1.5.7 -3 | 31.20% | 153 MB/s | 678 MB/s | 52.80% | 177 MB/s | 1054 MB/s |
+
+## 32-bit Windows, v0.2.11
+
+Windows 7 32-bit (a VM under KVM on the same Xeon; absolute speeds approximate, the C/Pascal ratio is what counts), mozilla (51 MB), the release's sylzbench: the C paths (default) against the Pascal ones (`SYLZ_NOASM=1`). Same output both ways.
+
+| level | ratio | compress, C | compress, Pascal | decode, C | decode, Pascal |
+|---|---|---|---|---|---|
+| -0 | 50.22% | 318 MB/s | 149 MB/s | 1724 MB/s | 894 MB/s |
+| -1 | 49.45% | 282 MB/s | 177 MB/s | 1638 MB/s | 851 MB/s |
+| -2 | 46.67% | 176 MB/s | 139 MB/s | 1942 MB/s | 986 MB/s |
+| -3 | 45.83% | 137 MB/s | 101 MB/s | 1965 MB/s | 955 MB/s |
+| -4 | 44.34% | 66.6 MB/s | 39.8 MB/s | 2074 MB/s | 1023 MB/s |
+| -6 | 43.35% | 40.7 MB/s | 23.0 MB/s | 2151 MB/s | 1048 MB/s |
+| -8 | 42.84% | 18.6 MB/s | 11.1 MB/s | 2101 MB/s | 1075 MB/s |
+| -9 | 42.66% | 6.73 MB/s | 5.90 MB/s | 2272 MB/s | 1146 MB/s |
+| -10 | 42.64% | 5.74 MB/s | 4.78 MB/s | 2370 MB/s | 1121 MB/s |
+
+The decoder's C uses SSE2 on 32-bit x86 (Pentium 4 / Athlon 64 or later); the compressors stay plain i686. On 32-bit the fast levels hash 4 bytes, so -0/-1 ratios differ from 64-bit builds. arm64 runs the same C paths (tested under qemu-user, which is too slow to time).
+
 ## Levels 9-10, v0.2.10 (2026-10-23, CPU 20, one session, machine busy: ~10% under idle speeds)
 
 Levels 0-8 are unchanged from v0.2.9 (same output; their speeds this session ran ~10% under the v0.2.9 table below).
