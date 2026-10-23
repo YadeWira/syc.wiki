@@ -13,6 +13,31 @@ taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar
 SYLZ_NOASM=1 taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar   # Pascal paths only
 ```
 
+## Levels 9-10, v0.2.10 (2026-10-23, CPU 20, one session, machine busy: ~10% under idle speeds)
+
+Levels 0-8 are unchanged from v0.2.9 (same output; their speeds this session ran ~10% under the v0.2.9 table below).
+
+| level | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
+|---|---|---|---|---|---|---|
+| -8 | 36.38% | 21.0 MB/s | 2954 MB/s | 60.55% | 23.3 MB/s | 3045 MB/s |
+| **-9** | **36.04%** | 6.98 MB/s | 3182 MB/s | **60.42%** | 9.98 MB/s | 3142 MB/s |
+| **-10** | **36.03%** | 5.95 MB/s | 3043 MB/s | **60.39%** | 7.63 MB/s | 3197 MB/s |
+| -ec -9 | 33.99% | 6.59 MB/s | 2016 MB/s | 57.19% | 10.1 MB/s | 1444 MB/s |
+| -ec -10 | 33.98% | 5.80 MB/s | 2110 MB/s | 57.15% | 7.59 MB/s | 1440 MB/s |
+
+v0.2.9's -9 capped matches at the tree's compare length (256 bytes), so long runs came out as 256-byte pieces, and its depth 16 was too shallow on very redundant data. Found on zpaq-std's mixed sample (16 MB: binaries, a 2 MB run, random data, small files): -9 18.56% in v0.2.9, 18.12% in v0.2.8, **17.73%** now (-8: 17.71%); -10 **17.59%**. A match reaching the compare length is now extended as far as the bytes go, and the depths are 32 (-9) and 256 (-10).
+
+Competitors in the same session:
+
+| codec | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
+|---|---|---|---|---|---|---|
+| lz4hc 1.10.0 -9 | 36.75% | 26.3 MB/s | 2787 MB/s | 60.65% | 27.0 MB/s | 3024 MB/s |
+| lz4hc 1.10.0 -12 | 36.45% | 8.88 MB/s | 2918 MB/s | 60.52% | 9.15 MB/s | 2779 MB/s |
+| lizard 2.1 -19 | 36.52% | 3.38 MB/s | 2358 MB/s | 60.76% | 4.06 MB/s | 2914 MB/s |
+| zxc 0.15.0 -6 | 36.28% | 7.83 MB/s | 2480 MB/s | 61.45% | 13.3 MB/s | 2905 MB/s |
+| misa77 0.6.0 -3 | 37.76% | 9.08 MB/s | 3294 MB/s | 62.46% | 9.61 MB/s | 3388 MB/s |
+| zstd 1.5.7 -1 | 34.53% | 298 MB/s | 962 MB/s | 56.14% | 370 MB/s | 1065 MB/s |
+
 ## Every level, v0.2.9 (2026-10-23, CPU 20, one session)
 
 | level | silesia.tar | compress | decompress | mixed corpus | compress | decompress |
