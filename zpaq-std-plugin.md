@@ -1,4 +1,15 @@
-# zpaq-std plugin
+# zpaq-std plugins
+
+Two codecs, each its own file (zpaq-std loads one codec per file, `codecs/<name>`, its `name` the same as the file's and `-ma:<name>`'s):
+
+| codec | file | format | `library` starts with | levels | default |
+|---|---|---|---|---|---|
+| `sylz` | `sylz.so` / `sylz.dll` | v2 (frozen at v0.2.2) | `"sylz format v2 "` | 0 .. 10 | 1 |
+| `sylzec` | `sylzec.so` / `sylzec.dll` | v3 (frozen at v0.2.14): v2 plus Huffman-coded literals | `"sylz format v3 "` | 0 .. 10 | 1 |
+
+`sylzec` writes a v3 block when that is smaller, else a plain v2 block, and reads both; its levels are syc's `-ec` levels (0 .. 8 parse as v2's 2 .. 10, 9 and 10 price literals by their Huffman codes). zpaq-std tags its blocks `sylzec3` and uses the plugin to decode them only when its `library` starts with `"sylz format v3 "`; otherwise its own ZPAQL decoder (ZPAQSYLZ3) runs. Its format: [[sylz format]]; a Python reference decoder (`tools/sylz_ref.py`) and test vectors (`sylz-vectors.zip`) for writing that decoder. Both plugins are built by `plugin/build.sh` from the same sources (`plugin/sylz_zpaqstd.pas`, `plugin/sylzec_zpaqstd.pas`, `plugin/zs_codec.inc`), and `plugin/test_plugin.c` tests either.
+
+## sylz
 
 sylz is available to [zpaq-std](https://github.com/YadeWira/zpaq-std) as `-ma:sylz` (experimental there), through its plugin ABI 1 (`compressors/plug/zs_codec.h`): a shared library in zpaq-std's `codecs/` folder exporting one C function, `zpaqstd_codec_v1`, which returns a static `zs_codec`. zpaq-std ships its own ZPAQL decoder for the format, so archives open in any zpaq, with or without the plugin.
 
