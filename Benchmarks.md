@@ -75,7 +75,7 @@ Windows 7 32-bit (a VM under KVM on the same Xeon; absolute speeds approximate, 
 | -9 | 42.66% | 6.73 MB/s | 5.90 MB/s | 2272 MB/s | 1146 MB/s |
 | -10 | 42.64% | 5.74 MB/s | 4.78 MB/s | 2370 MB/s | 1121 MB/s |
 
-The decoder's C uses SSE2 on 32-bit x86 (Pentium 4 / Athlon 64 or later); the compressors stay plain i686. On 32-bit the fast levels hash 4 bytes, so -0/-1 ratios differ from 64-bit builds. arm64 runs the same C paths (tested under qemu-user, which is too slow to time).
+The decoder's C uses SSE2 on 32-bit x86 where the CPU has it (picked at run time from v0.2.12; v0.2.11 required it); the compressors stay plain i686. On 32-bit the fast levels hash 4 bytes, so -0/-1 ratios differ from 64-bit builds. arm64 runs the same C paths (tested under qemu-user, which is too slow to time).
 
 ## Levels 9-10, v0.2.10 (2026-10-23, CPU 20, one session, machine busy: ~10% under idle speeds)
 
