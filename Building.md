@@ -54,7 +54,7 @@ On 32-bit targets levels 0–3 hash with 32-bit multiplies only (levels 0–1 on
 
 ## Assembler paths
 
-On x86-64, `src/sylz.pas` uses three assembler routines (the decoder's fast loop, the compressor of levels 0–1, the compressor of levels 2–3) and `src/sylzhuf.pas` two (format v3's Huffman bulk loop, with BMI2's `shrx` when cpuid reports it, and without), for both the SysV (Linux) and Microsoft x64 (Win64) calling conventions. Everywhere else, or with `-dSYLZ_PUREPASCAL`, the Pascal versions run. At run time `SylzUseAsm := False` switches sylz to the Pascal paths (`sylzbench`: `SYLZ_NOASM=1`), and `HufUseAsm` / `HufUseBmi2` the Huffman decoder (`SYLZ_NOBMI2=1`). Both paths give the same results, and the assembler and Pascal compressors the same bytes.
+On x86-64, `src/sylz.pas` uses four assembler routines (the decoder's fast loop, the compressor of levels 0–1, the compressor of levels 2–3, the hash-chain search of levels 4–8) and `src/sylzhuf.pas` two (format v3's Huffman bulk loop, with BMI2's `shrx` when cpuid reports it, and without), for both the SysV (Linux) and Microsoft x64 (Win64) calling conventions. Everywhere else, or with `-dSYLZ_PUREPASCAL`, the Pascal versions run. At run time `SylzUseAsm := False` switches sylz to the Pascal paths (`sylzbench`: `SYLZ_NOASM=1`), and `HufUseAsm` / `HufUseBmi2` the Huffman decoder (`SYLZ_NOBMI2=1`). Both paths give the same results, and the assembler and Pascal compressors the same bytes.
 
 ## Tests
 
