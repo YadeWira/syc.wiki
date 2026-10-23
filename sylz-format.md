@@ -30,10 +30,11 @@ hdr         := ctrlLen | (bit 31: literals entropy-coded)
 litsection  := literals[...]                    bit 31 clear (as in v2)
              | litCount:u32  chunk*             bit 31 set
 chunk       := 0x00 raw[c]
-             | 0x01 lengths[128] size1:u16 size2:u16 size3:u16 stream1..4
+             | 0x02 lengths[128] size1:u16 size2:u16 size3:u16 size4:u16 stream1..4
+             | 0x01 lengths[128] size1:u16 size2:u16 size3:u16 stream1..4   (read only)
 ```
 
-Chunks cover 65536 literals each (the last one fewer). A Huffman chunk is canonical, codes 1..11 bits; `lengths` packs symbol 2k's length in the low nibble of byte k and 2k+1's in the high nibble (0 = absent), and must form a complete prefix code over at least two symbols. A Huffman chunk must cover at least 256 symbols (smaller chunks are raw; decoders reject mode 1 below that, where the four-run split degenerates: c = 5 gives runs of 2, 2, 2 and -1). Its c symbols are split into four runs of q = (c + 3) / 4 (the last one shorter), each in its own stream, LSB first (a code's first bit is the lowest unused bit, as in deflate); stream 4 ends where its last code does, and the chunks must take the rest of the block exactly. The encoder codes a chunk only when that saves at least 4% of it.
+Chunks cover 65536 literals each (the last one fewer). A Huffman chunk is canonical, codes 1..11 bits; `lengths` packs symbol 2k's length in the low nibble of byte k and 2k+1's in the high nibble (0 = absent), and must form a complete prefix code over at least two symbols. A Huffman chunk must cover at least 256 symbols (smaller chunks are raw; decoders reject modes 1 and 2 below that, where the four-run split degenerates: c = 5 gives runs of 2, 2, 2 and -1). Its c symbols are split into four runs of q = (c + 3) / 4 (the last one shorter), each in its own stream, LSB first (a code's first bit is the lowest unused bit, as in deflate). Mode 2 (syc 0.2.14 on) gives all four stream sizes, so where the next chunk starts is known without decoding this one (chunks can be decoded in parallel), each stream must end inside its size, and the chunk is exactly its header plus the four sizes; it costs 2 bytes per 64 KiB chunk. Mode 1 (written by syc 0.2.4 to 0.2.13, still read) leaves stream 4's size out: it ends where its last code does. The chunks must take the rest of the block exactly. The encoder codes a chunk only when that saves at least 4% of it.
 
 The decoder decodes the chunks into a literal buffer first, then runs the v2 sequence decoder over it.
 
