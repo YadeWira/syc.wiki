@@ -1,6 +1,6 @@
 # syc
 
-A streaming archiver and compressor with its own LZ codecs, written from scratch in Free Pascal. Tuned for modest hardware.
+A streaming archiver and compressor with its own LZ codecs, written from scratch in Free Pascal, with C and assembler for the hottest loops. Tuned for modest hardware.
 
 **v0.2.x, pre-release.** Every release stays a pre-release until v1.0.0; formats can change between versions.
 

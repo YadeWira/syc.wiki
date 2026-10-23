@@ -52,9 +52,13 @@ Win32 links with FPC's internal linker; arm64 needs `aarch64-linux-gnu-as` and `
 
 On 32-bit targets levels 0–3 hash with 32-bit multiplies only (levels 0–1 on 4 bytes instead of 6; levels 2–3's long table on two overlapping 4-byte words), since a 64-bit multiply is costly there, so their output differs from the 64-bit builds; every build reads every other's files. arm64 and x86-64 write identical bytes.
 
+## C
+
+The C part (`src/sylzc.c`: today the optimal parser's DP) is compiled by `build-c.sh` with the target's C compiler, which `build.sh` and `plugin/build.sh` pick from the fpc options: `gcc` (Linux x86-64; `-fPIC` with `-Cg`), `x86_64-w64-mingw32-gcc` (`-Twin64`), `i686-w64-mingw32-gcc` (`-Twin32`), `aarch64-linux-gnu-gcc` (`-XPaarch64-linux-gnu-`); `CC` overrides. It is freestanding (`-ffreestanding -fno-builtin -fno-tree-loop-distribute-patterns -fno-stack-protector -fno-asynchronous-unwind-tables`), so it needs no libc or libgcc, and lands in the object path fpc gets with `-Fo`; `sylz.pas` links it with `{$L sylzc.o}`. `-dSYLZ_PUREPASCAL` builds without it. Rule: C only where Free Pascal's code falls short, never the main language, always next to a Pascal reference.
+
 ## Assembler paths
 
-On x86-64, `src/sylz.pas` uses five assembler routines (the decoder's fast loop, the compressor of levels 0–1, the compressor of levels 2–3, the hash-chain search of levels 4–8, the binary tree of levels 9–10) and `src/sylzhuf.pas` two (format v3's Huffman bulk loop, with BMI2's `shrx` when cpuid reports it, and without), for both the SysV (Linux) and Microsoft x64 (Win64) calling conventions. Everywhere else, or with `-dSYLZ_PUREPASCAL`, the Pascal versions run. At run time `SylzUseAsm := False` switches sylz to the Pascal paths (`sylzbench`: `SYLZ_NOASM=1`), and `HufUseAsm` / `HufUseBmi2` the Huffman decoder (`SYLZ_NOBMI2=1`). Both paths give the same results, and the assembler and Pascal compressors the same bytes.
+On x86-64, `src/sylz.pas` uses five assembler routines (the decoder's fast loop, the compressor of levels 0–1, the compressor of levels 2–3, the hash-chain search of levels 4–8, the binary tree of levels 9–10) and `src/sylzhuf.pas` two (format v3's Huffman bulk loop, with BMI2's `shrx` when cpuid reports it, and without), for both the SysV (Linux) and Microsoft x64 (Win64) calling conventions. Everywhere else, or with `-dSYLZ_PUREPASCAL`, the Pascal versions run. At run time `SylzUseAsm := False` switches sylz to the Pascal paths (assembler and C) (`sylzbench`: `SYLZ_NOASM=1`), and `HufUseAsm` / `HufUseBmi2` the Huffman decoder (`SYLZ_NOBMI2=1`). Both paths give the same results, and the assembler and Pascal compressors the same bytes.
 
 ## Tests
 
