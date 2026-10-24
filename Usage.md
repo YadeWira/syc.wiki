@@ -1,0 +1,113 @@
+# Usage
+
+syc is two tools in one program: an **archiver** (`.syc`: files and directories, versions, deduplication) and a **compressor of single files** (`.sylz` streams, gzip/zstd style). `syc h` lists the commands, and `syc h CMD` (or `syc CMD -h`) lists a command's options.
+
+```
+syc a [options] ARCHIVE PATH...      add: a new archive, or a new version of one
+syc x [options] ARCHIVE [FILTER...]  extract
+syc l [options] ARCHIVE [FILTER...]  list
+syc i ARCHIVE                        versions, sizes, deduplication
+syc t [options] [FILE...]            check archives and streams, write nothing
+syc c [options] [FILE...]            compress each FILE to FILE.sylz
+syc d [options] [FILE...]            decompress each FILE.sylz to FILE
+```
+
+## Options, in general
+
+- **Short and long forms:** `-t 4`, `-t4`, `--threads 4` and `--threads=4` all mean the same.
+- **Short options are not grouped:** `-ec` is one option, not `-e -c`.
+- **Position:** options may come before or after the operands; `--` ends them.
+- **Levels:** `-0` .. `-10`, or `--level N`. The default is 1.
+  - 0 and 1 use a single hash;
+  - 2 and 3 use two hashes;
+  - 4 to 8 use hash chains;
+  - 9 and 10 use optimal parsing.
+- **`-ec`** (extra compression): literals are Huffman-coded (sylz format v3).
+  - Smaller output, about 2/3 of the decoding speed.
+  - Levels 0..10: 0–8 parse as v2's levels 2–10, while 9 and 10 price each literal by its code.
+- **`-t N`:** N threads, default 1. The output is the same bytes whatever N.
+- **`-q` / `-v`:** only errors / more detail (`a` and `x` name each entry).
+- **`--progress` / `--no-progress`:** a progress line on stderr. By default it appears when stderr is a terminal.
+
+## Archives
+
+```sh
+syc a backup.syc docs/ photos/       # a new archive
+syc a backup.syc docs/ photos/       # later: a new version with what changed
+syc l backup.syc                     # what is in it (the last version)
+syc l -l backup.syc docs/            # with permissions, size, date; only under docs/
+syc l --all backup.syc docs/a.txt    # every version of a path
+syc i backup.syc                     # one line per version
+syc t -t 4 backup.syc                # check everything
+syc x backup.syc -o restore/         # extract everything under restore/
+syc x backup.syc 'docs/**.txt'       # only what a filter selects
+syc x -u 3 backup.syc -o v3/         # as it was in version 3
+syc x -u 2026-10-24T18:00 backup.syc # as it was at that date (local time)
+syc x -O backup.syc docs/a.txt > a.txt   # one file to stdout
+syc a - docs/ | ssh host 'cat > docs.syc'  # a new archive to stdout
+ssh host 'cat docs.syc' | syc x -       # an archive from stdin
+```
+
+### syc a
+
+- **Paths:** each PATH is added recursively. Paths are stored as given, relative.
+  - A leading `/` or drive letter is dropped.
+  - A path with `..` is refused; use `-C DIR` to start from another directory.
+- **A new archive** is written to `ARCHIVE.syc-partial` and renamed when complete.
+- **An existing archive gets a new version** with what changed since its last version:
+  - An entry whose type, size, mtime, attributes, owner and link target are unchanged is not read again. As in zpaq, a change that keeps size and mtime is not seen.
+  - A path that was under one of the PATHs and is gone is marked deleted in the new version; older versions keep it. `--no-delete` keeps it in the new version too.
+  - Paths that are excluded or could not be read are never marked deleted.
+  - If nothing changed, no version is written.
+- **Deduplication:** files are cut into content-defined fragments (16 KiB / 64 KiB / 512 KiB) identified by BLAKE2s-256. A fragment already in the archive, from any version or file, is not stored again. `--no-dedup` turns this off for one version.
+- **Blocks:** new fragments are packed in solid blocks (`-b MIB`, default 16) compressed at the level given.
+- **Exclusions:** `-X PATTERN` skips matches, and the option can be repeated.
+  - `*` and `?` match within a name, `**` across directories.
+  - A pattern without `/` matches names; with `/`, whole paths.
+- **Interrupted `syc a`:** a power cut or a full disk leaves bytes after the last complete version. Readers ignore them with a warning (exit 1), and the next `syc a` cuts them. Old versions are never rewritten.
+
+### syc x
+
+- **What is extracted:** everything, or what the FILTERs select. A filter is a path, a directory (with everything under it), or a pattern as in `-X`. `-X` excludes.
+- **Destination:** `-o DIR`, by default the current directory.
+- **An existing file is left in place** with a warning (exit 1). `-f` replaces it, and `--skip` leaves it silently.
+- **Integrity:** each fragment is checked against its BLAKE2s-256 as it is extracted. Damage stops with exit 3, and no partial file is left.
+- **Metadata restored:** mtime (to the nanosecond on Linux), permissions (`--no-perms` skips them), symlinks, empty directories, and Windows attributes. The owner is restored only when running as root (`--no-owner` skips it).
+- **Symlinks:** syc never writes through a symlink. The archive's symlinks are made after every file, and a directory on the way that is already a symlink makes syc skip the entry.
+
+### stdin and stdout
+
+- **Reading from stdin:** `x -`, `l -`, `i -` and `t -` read an archive through a temporary copy, because the index of each version comes after its data.
+- **Writing to stdout:** `a -` writes a new archive; appending needs a file.
+
+## Single files: syc c / d
+
+```sh
+syc c -6 big.log                 # -> big.log.sylz (the input stays; --rm deletes it)
+syc d big.log.sylz               # -> big.log
+syc c -o out.sylz in.bin         # an explicit output
+tar c dir | syc c > dir.tar.sylz # no FILE: stdin -> stdout
+syc d -O dir.tar.sylz | tar x
+syc c a b c                      # several files, each to its own .sylz
+```
+
+- **Existing output:** an existing output is skipped with a warning; `-f` overwrites it.
+- **Terminals:** `c` does not write compressed data to a terminal unless `-f` is given, and no command reads its input from a terminal.
+- **Blocks:** `-b MIB` sets the block size (default 4); each block carries a CRC-32.
+
+## Exit status
+
+| status | meaning |
+|---|---|
+| 0 | ok |
+| 1 | finished, but something was skipped or unreadable (an existing file, an unreadable input, bytes after the last complete version) |
+| 2 | usage: unknown option, bad value, missing operand |
+| 3 | corrupt data: a checksum, a hash or the structure is wrong |
+| 4 | I/O error or out of memory |
+
+## Windows notes
+
+- **Names:** Unicode names work. The archive stores paths as UTF-8.
+- **Attributes:** read-only, hidden, system and archive are kept.
+- **Symlinks:** file and directory symlinks are stored and recreated. Making one needs developer mode or administrator rights; without them syc warns and exits with 1. Junctions are skipped.
+- **Archives from Unix:** extract with times and symlinks. Unix permissions become read-only when nobody may write.

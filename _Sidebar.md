@@ -1,6 +1,7 @@
 **syc**
 
 - [[Home]]
+- [[Usage]]
 - [[sylz format]]
 - [[syc archive format]]
 - [[Benchmarks]]
