@@ -1,6 +1,6 @@
 # syc archive format (.syc)
 
-**Status: approved 2026-10-24; written and read by syc since v0.3.1** (`syc a` with one version, `x`, `l`, `i`, `t`; appending versions comes next, see [Roadmap](Roadmap)). Provisional until syc 1.0 like every syc format: a pre-release may change it, and archives written by one pre-release are not promised to open with the next. Little-endian throughout; `varint` is unsigned LEB128 (7 bits a byte, low first, bit 7 = more follows, at most 10 bytes).
+**Status: approved 2026-10-24; written and read by syc since v0.3.1, versions appended since v0.3.2** (see [Roadmap](Roadmap)). Provisional until syc 1.0 like every syc format: a pre-release may change it, and archives written by one pre-release are not promised to open with the next. Little-endian throughout; `varint` is unsigned LEB128 (7 bits a byte, low first, bit 7 = more follows, at most 10 bytes).
 
 An archive is **append-only**: `syc a` on an existing archive adds a *version* at the end and never rewrites what is before it. A version holds only what changed since the previous one: new and modified files, their new data, and deletions. The state at version N is versions 1..N applied in order. Data is **deduplicated**: files are cut into content-defined *fragments*, and a fragment whose hash is already in the archive (in any version, or earlier in the same one) is not stored again.
 
@@ -80,6 +80,10 @@ attrKind  := 0 none   1 Unix st_mode (permission bits, 12 bits)  + uid/gid follo
 - **If the end is not a valid commit** (power cut, full disk during `a`): scan forward from offset 8, version by version (block headers carry their lengths), to the last valid commit. `l`/`x`/`t` warn and use the versions up to it; the next `a` truncates the archive there and appends.
 - **A non-seekable input** (`l -`, `i -`, `t -`, `x -`): syc copies it to a temporary file and reads that. The index of each version comes after its data, and only the index says where each fragment is in a block, so a single forward pass could check the blocks' CRCs but neither the fragments' hashes nor which file a fragment belongs to.
 - **`syc a -`** writes a new archive to stdout (one version, written front to back); appending needs a file.
+
+## What syc a puts in a version
+
+Not part of the format either: an entry whose type, size, mtime, attributes, owner and link target match the last version is left out (its file is not read); a path that was under one of the PATHs given and is gone gets a `deleted` entry, unless it is excluded, could not be read this time, or `--no-delete` is given. With no change, no version is written. Before the commit, the version's bytes are flushed to disk; after it, the commit.
 
 ## Extraction rules (syc x)
 
