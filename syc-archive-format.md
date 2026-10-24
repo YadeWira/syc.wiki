@@ -1,6 +1,6 @@
 # syc archive format (.syc)
 
-**Status: design, approved 2026-10-24; not implemented yet** (the archiver commands come in stages, see [Roadmap](Roadmap)). Provisional until syc 1.0 like every syc format: a pre-release may change it, and archives written by one pre-release are not promised to open with the next. Little-endian throughout; `varint` is unsigned LEB128 (7 bits a byte, low first, bit 7 = more follows, at most 10 bytes).
+**Status: approved 2026-10-24; written and read by syc since the archiver's stage 4** (`syc a` with one version, `l`, `i`, `t`; the rest comes in stages, see [Roadmap](Roadmap)). Provisional until syc 1.0 like every syc format: a pre-release may change it, and archives written by one pre-release are not promised to open with the next. Little-endian throughout; `varint` is unsigned LEB128 (7 bits a byte, low first, bit 7 = more follows, at most 10 bytes).
 
 An archive is **append-only**: `syc a` on an existing archive adds a *version* at the end and never rewrites what is before it. A version holds only what changed since the previous one: new and modified files, their new data, and deletions. The state at version N is versions 1..N applied in order. Data is **deduplicated**: files are cut into content-defined *fragments*, and a fragment whose hash is already in the archive (in any version, or earlier in the same one) is not stored again.
 
@@ -8,7 +8,7 @@ An archive is **append-only**: `syc a` on an existing archive adds a *version* a
 archive  := header  version*
 header   := "SYCA"  fmt:u8 (=1)  cdcMinLog:u8  cdcAvgLog:u8  cdcMaxLog:u8        8 bytes
 version  := vhead  block*  end  index  commit
-vhead    := "SYCV"  vnum:u32  time:i64                                          16 bytes
+vhead    := "SYCV"  vnum:u32  time:i64 (seconds since 1970 UTC)                   16 bytes
 block    := rawLen:u32  packed:u32  crc32:u32  payload                          as a .sylz stream's block
 end      := rawLen = 0                                                          4 zero bytes
 index    := "SYCI"  rawLen:u32  packed:u32  crc32:u32  payload                  the index, one block
@@ -75,9 +75,10 @@ attrKind  := 0 none   1 Unix st_mode (permission bits, 12 bits)  + uid/gid follo
 
 `vstart` is the offset of the version's `vhead`, `istart` that of its `index`; `crc32` covers the 20 bytes before it. A version counts only once its commit is complete and valid.
 
+- **Paths** are UTF-8 on every system (on Windows syc converts from and to UTF-16).
 - **Opening a file** (`a`, `x`, `l`, `t`, `i`): read the commit at the end; its `vstart` − 24 is the previous version's commit, down to `vstart = 8`. Every index is read through `istart`: no data is read to list or plan an extraction.
 - **If the end is not a valid commit** (power cut, full disk during `a`): scan forward from offset 8, version by version (block headers carry their lengths), to the last valid commit. `l`/`x`/`t` warn and use the versions up to it; the next `a` truncates the archive there and appends.
-- **A non-seekable input** (`x -`, `t -`, `l -`): read forward. `l` and `i` skip the data; `t` checks every block's crc32 and keeps the fragment hashes until each index confirms them; `x -` spools the input to a temporary file and extracts from it (the index of each version comes after its data, so streamed extraction would need it all in memory).
+- **A non-seekable input** (`l -`, `i -`, `t -`, `x -`): syc copies it to a temporary file and reads that. The index of each version comes after its data, and only the index says where each fragment is in a block, so a single forward pass could check the blocks' CRCs but neither the fragments' hashes nor which file a fragment belongs to.
 - **`syc a -`** writes a new archive to stdout (one version, written front to back); appending needs a file.
 
 ## Integrity
