@@ -2,6 +2,7 @@
 
 - [[Home]]
 - [[sylz format]]
+- [[syc archive format]]
 - [[Benchmarks]]
 - [[Building]]
 - [[zpaq-std plugin]]

@@ -2,7 +2,8 @@
 
 | line | language | where | state |
 |---|---|---|---|
-| **v0.2.x** | Free Pascal | repository root | current |
+| **v0.3.x** | Free Pascal | repository root | current: the real command line, the archiver |
+| v0.2.x | Free Pascal | repository root | the codec, sylz formats v2 and v3; last release v0.2.14 |
 | v0.1.x | Rust | `legacy/rust/` | frozen; last release v0.1.29 |
 
 - **Every release is a pre-release until v1.0.0.** That includes all the v0.1.x ones.

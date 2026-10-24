@@ -1,0 +1,89 @@
+# syc archive format (.syc)
+
+**Status: design, approved 2026-10-24; not implemented yet** (the archiver commands come in stages, see [Roadmap](Roadmap)). Provisional until syc 1.0 like every syc format: a pre-release may change it, and archives written by one pre-release are not promised to open with the next. Little-endian throughout; `varint` is unsigned LEB128 (7 bits a byte, low first, bit 7 = more follows, at most 10 bytes).
+
+An archive is **append-only**: `syc a` on an existing archive adds a *version* at the end and never rewrites what is before it. A version holds only what changed since the previous one: new and modified files, their new data, and deletions. The state at version N is versions 1..N applied in order. Data is **deduplicated**: files are cut into content-defined *fragments*, and a fragment whose hash is already in the archive (in any version, or earlier in the same one) is not stored again.
+
+```
+archive  := header  version*
+header   := "SYCA"  fmt:u8 (=1)  cdcMinLog:u8  cdcAvgLog:u8  cdcMaxLog:u8        8 bytes
+version  := vhead  block*  end  index  commit
+vhead    := "SYCV"  vnum:u32  time:i64                                          16 bytes
+block    := rawLen:u32  packed:u32  crc32:u32  payload                          as a .sylz stream's block
+end      := rawLen = 0                                                          4 zero bytes
+index    := "SYCI"  rawLen:u32  packed:u32  crc32:u32  payload                  the index, one block
+commit   := "SYCE"  vstart:u64  istart:u64  crc32:u32                           24 bytes
+```
+
+## Blocks
+
+Exactly the block of a `.sylz` stream: `packed` bit 31 set = payload stored raw, otherwise one sylz block (format v2, or v3 when written with `-ec`); the low 31 bits are the payload length; `crc32` (IEEE, zlib's) of the raw data. `rawLen` ≤ 512 MiB. A block's raw data is the concatenation of the version's **new fragments**, in order; a fragment never spans two blocks. The writer closes a block when the next fragment would take it past the block size (`-b`, default 16 MiB).
+
+## Fragments (content-defined chunking)
+
+Each file is cut on its own (a fragment never spans two files) with a gear rolling hash, FastCDC-style with normalization, parameters from the header (defaults: min 2^14 = 16 KiB, average 2^16 = 64 KiB, max 2^19 = 512 KiB):
+
+```
+gear[0..255]: splitmix64 from state 0x5359434143444331 ("SYCACDC1"):
+    state += 0x9E3779B97F4A7C15; z = state
+    z = (z xor (z shr 30)) * 0xBF58476D1CE4E5B9
+    z = (z xor (z shr 27)) * 0x94D049BB133111EB
+    gear[i] = z xor (z shr 31)
+
+from the start s of a fragment, with n bytes left in the file:
+    if n <= min: the fragment is the rest of the file
+    h = 0; i = min
+    while i < min(n, max):
+        h = (h shl 1) + gear[byte[s + i]]          (mod 2^64)
+        i += 1
+        bits = avgLog + 2 if i < avg else avgLog - 2
+        if h shr (64 - bits) = 0: cut here (the fragment is i bytes)
+    no cut: the fragment is min(n, max) bytes
+```
+
+A fragment's identity is its **BLAKE2s-256** hash (RFC 7693, unkeyed, 32 bytes). Fragments are numbered from 1 across the whole archive in the order versions store them; fragment 0 does not exist.
+
+## The index
+
+The index block decompresses (sylz, as a data block; it may be stored) to:
+
+```
+indexdata := nblocks:varint  blockinfo[nblocks]
+             nfrags:varint   fraginfo[nfrags]
+             nentries:varint entry[nentries]
+blockinfo := bytes:varint (the block's whole size, header included)  frags:varint
+fraginfo  := size:varint  hash[32]
+entry     := path  type:u8  [fields by type]
+path      := len:varint  utf8[len]     relative, "/" separators, no "", ".", ".." components
+type      := 0 deleted   (nothing follows)
+             1 file      meta  size:varint  nrefs:varint  first:varint  delta:varint[nrefs-1]
+             2 directory meta
+             3 symlink   meta  target:len:varint utf8[len]
+meta      := mtime:i64 (ns since 1970 UTC)  attrKind:u8  attrs:varint  [uid:varint gid:varint]
+attrKind  := 0 none   1 Unix st_mode (permission bits, 12 bits)  + uid/gid follow
+             2 Windows file attributes (readonly, hidden, system, archive)
+```
+
+- The version's new fragments are numbered from (fragments in earlier versions) + 1, in the order of `fraginfo`; the blocks hold them in that order, `blockinfo.frags` of them each. Block *k* starts at `vstart + 16 + Σ bytes` of the blocks before it, so a reader finds any fragment without scanning the data.
+- A file's references: `first` is a fragment number; each `delta` is the next one as zigzag(next − (previous + 1)), so a run of consecutive fragments codes as zeros. `size` must equal the sum of the referenced fragments' sizes. An empty file has `nrefs = 0` (then `first` is absent).
+- Entries are sorted by path (bytewise); a path appears at most once per version. An entry replaces the path's previous state; `deleted` removes it (and in a later version the path may come back).
+- Hard links are stored as separate files: dedup makes them cost a few bytes.
+
+## Commit and recovery
+
+`vstart` is the offset of the version's `vhead`, `istart` that of its `index`; `crc32` covers the 20 bytes before it. A version counts only once its commit is complete and valid.
+
+- **Opening a file** (`a`, `x`, `l`, `t`, `i`): read the commit at the end; its `vstart` − 24 is the previous version's commit, down to `vstart = 8`. Every index is read through `istart`: no data is read to list or plan an extraction.
+- **If the end is not a valid commit** (power cut, full disk during `a`): scan forward from offset 8, version by version (block headers carry their lengths), to the last valid commit. `l`/`x`/`t` warn and use the versions up to it; the next `a` truncates the archive there and appends.
+- **A non-seekable input** (`x -`, `t -`, `l -`): read forward. `l` and `i` skip the data; `t` checks every block's crc32 and keeps the fragment hashes until each index confirms them; `x -` spools the input to a temporary file and extracts from it (the index of each version comes after its data, so streamed extraction would need it all in memory).
+- **`syc a -`** writes a new archive to stdout (one version, written front to back); appending needs a file.
+
+## Integrity
+
+Three levels, all checked by `syc t` and by `syc x` on what it extracts: each block's crc32 (and the sylz decoder's own bounds checks), the index's crc32 and structure (every number in range, sizes adding up), and each fragment's BLAKE2s-256 against the data it decodes to. Any failure exits with status 3.
+
+## Decisions (2026-10-24)
+
+- **Fragment hashes: 32 bytes in the archive, 16 in memory.** The index stores the full BLAKE2s-256 (~0.05% of the data at 64 KiB fragments) and every extraction checks it; the dedup table that `syc a` keeps in RAM is keyed by the first 16 bytes (~24 bytes a fragment: 1 TB of unique data ≈ 384 MB, 100 GB ≈ 38 MB). An accidental 128-bit match is out of reach (~2^64 fragments).
+- **Average fragment 64 KiB** (zpaq's): it finds duplicates inside large files that change little (VM images, databases, regenerated tars). The block size, not the fragment size, sets the compression context, so the ratio does not depend on it. The parameters live in the header, so a later option can choose others per archive.
+- **Not stored:** on Windows, uid/gid, ACLs and alternate streams; anywhere, extended attributes and hard links as links (they are stored as separate files, and dedup makes the copies cost a few bytes).
