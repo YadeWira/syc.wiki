@@ -63,7 +63,8 @@ type      := 0 deleted   (nothing follows)
              3 symlink   meta  target:len:varint utf8[len]
 meta      := mtime:i64 (ns since 1970 UTC)  attrKind:u8  attrs:varint  [uid:varint gid:varint]
 attrKind  := 0 none   1 Unix st_mode (permission bits, 12 bits)  + uid/gid follow
-             2 Windows file attributes (readonly, hidden, system, archive)
+             2 Windows file attributes (readonly, hidden, system, archive; and
+               for a symlink, directory: whether it points to one)
 ```
 
 - The version's new fragments are numbered from (fragments in earlier versions) + 1, in the order of `fraginfo`; the blocks hold them in that order, `blockinfo.frags` of them each. Block *k* starts at `vstart + 16 + Σ bytes` of the blocks before it, so a reader finds any fragment without scanning the data.

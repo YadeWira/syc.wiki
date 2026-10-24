@@ -20,6 +20,6 @@ Done: decoder profiled and tuned (format v2's token table, assembler fast loop);
   4. `syc a` (one version) and `l` / `i` / `t` on archives — **done in v0.3.1**.
   5. `syc x`: overwrite rules (`-f`, `--skip`), `-O`, filters, `-u` (older versions) — **done in v0.3.1**.
   6. Appending versions and deletions; recovering from an uncommitted version — **done in v0.3.2**.
-  7. Full metadata: symlinks, empty directories, uid/gid, Windows attributes.
+  7. Full metadata: symlinks, empty directories, uid/gid, Windows attributes — **done** (symlinks on Windows last).
   8. Progress, `-v` / `-q`, and the Usage page.
 - Multi-threading sized for 1–4 cores.
