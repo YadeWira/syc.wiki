@@ -41,6 +41,8 @@ from the start s of a fragment, with n bytes left in the file:
     no cut: the fragment is min(n, max) bytes
 ```
 
+A reference implementation of this section, in Python: [`tools/syc_cdc_ref.py`](https://github.com/YadeWira/syc/blob/master/tools/syc_cdc_ref.py) (prints each fragment's offset, length and hash).
+
 A fragment's identity is its **BLAKE2s-256** hash (RFC 7693, unkeyed, 32 bytes). Fragments are numbered from 1 across the whole archive in the order versions store them; fragment 0 does not exist.
 
 ## The index
