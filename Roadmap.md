@@ -16,9 +16,9 @@ Done: decoder profiled and tuned (format v2's token table, assembler fast loop);
 - **The command line and archiver, in stages** (format: [syc archive format](syc-archive-format)):
   1. Options GNU-style, stdin/stdout, `t`, exit codes — **done in v0.3.0**.
   2. The `.syc` archive format — **designed** (append-only versions, dedup by 64 KiB content-defined fragments, BLAKE2s-256).
-  3. BLAKE2s and the fragment cutter, with their tests — **done**.
-  4. `syc a` (one version) and `l` / `i` / `t` on archives — **done** (not released: nothing extracts yet).
-  5. `syc x`: overwrite rules (`-f`, `--skip`), `-O`, filters, `-u` (older versions).
+  3. BLAKE2s and the fragment cutter, with their tests — **done in v0.3.1**.
+  4. `syc a` (one version) and `l` / `i` / `t` on archives — **done in v0.3.1**.
+  5. `syc x`: overwrite rules (`-f`, `--skip`), `-O`, filters, `-u` (older versions) — **done in v0.3.1**.
   6. Appending versions and deletions; recovering from an uncommitted version.
   7. Full metadata: symlinks, empty directories, uid/gid, Windows attributes.
   8. Progress, `-v` / `-q`, and the Usage page.
