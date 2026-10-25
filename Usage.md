@@ -95,6 +95,21 @@ syc c a b c                      # several files, each to its own .sylz
 - **Terminals:** `c` does not write compressed data to a terminal unless `-f` is given, and no command reads its input from a terminal.
 - **Blocks:** `-b MIB` sets the block size (default 4); each block carries a CRC-32.
 
+### Bare sylz blocks: --raw
+
+```sh
+syc c --raw -9 data.bin            # -> data.bin.sylzraw: one sylz v2 block
+syc c --raw -ec -9 data.bin        # the same in format v3
+syc d --raw --size 123456 data.bin.sylzraw   # back: the decoded size must be given
+syc t --raw --size 123456 data.bin.sylzraw
+```
+
+- **What it writes:** one [sylz block](sylz-format) exactly as the zpaq-std plugins' `compress()` writes it, with no header, sizes or CRC-32.
+- **Size limit:** the input can be up to 512 MiB.
+- **Decoding:** the block does not hold its decoded size, so `d` and `t` need `--size`. `c` prints that size.
+- **Checking:** a wrong size or a damaged block is refused (exit 3), but nothing checks the data itself: there is no CRC.
+- **What it is for:** feeding or testing other sylz decoders. For files, the `.sylz` stream is the safer choice.
+
 ## Exit status
 
 | status | meaning |
