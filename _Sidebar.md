@@ -5,6 +5,7 @@
 - [[sylz format]]
 - [[syc archive format]]
 - [[syc stream format]]
+- [[syc encryption]]
 - [[Benchmarks]]
 - [[Building]]
 - [[zpaq-std plugin]]

@@ -80,6 +80,34 @@ ssh host 'cat docs.syc' | syc x -       # an archive from stdin
 - **Reading from stdin:** `x -`, `l -`, `i -` and `t -` read an archive through a temporary copy, because the index of each version comes after its data.
 - **Writing to stdout:** `a -` writes a new archive; appending needs a file.
 
+## Encryption (-p)
+
+```sh
+syc a -p backup.syc docs/             # asks for the password twice, without echo
+syc a -p --visible-names b.syc docs/  # the data encrypted, names and sizes listable
+syc l backup.syc                      # asks for it (or -pPASSWORD, --password-file, SYC_PASSWORD)
+syc x --password-file key.txt backup.syc -o restore/
+syc c -p secret.bin                   # an encrypted .sylz stream
+SYC_PASSWORD=... syc d secret.bin.sylz
+```
+
+- **Algorithms:** XChaCha20-Poly1305 for the data and the index, with a key from Argon2id (64 MiB by default; `--kdf-mem MIB` when creating).
+- **Hidden in the default mode:** contents, names, sizes, dates, attributes and the directory tree. With `--visible-names` (chosen when the archive is created) only the data is hidden, and `syc l` / `syc i` work without the password.
+- **Detected:** any change, a block moved or swapped, a stream cut short. All of these exit with 3, and so does a wrong password.
+- **Not hidden:**
+  - the number of versions;
+  - each block's size, and with it roughly how much each version added;
+  - an archive cut back to an earlier version (it reads as one with fewer versions).
+- **Where the password comes from**, in order:
+  1. `-pPASSWORD` / `--password=PASSWORD` (other users can see it in the process list: avoid it);
+  2. `--password-file FILE` (its first line);
+  3. `SYC_PASSWORD`;
+  4. else the terminal.
+
+  Reading never needs `-p`. With no password and no terminal, syc exits with 2.
+- **Adding a version** to an encrypted archive needs its password and keeps its mode. A plain archive cannot get a password added to it.
+- **The code is syc's own.** The algorithms are standard, and the code is checked against the RFCs' test vectors and against libsodium, OpenSSL and hashlib. An outside review is still welcome before relying on it for anything critical. Format: [syc encryption](syc-encryption).
+
 ## Single files: syc c / d
 
 ```sh
