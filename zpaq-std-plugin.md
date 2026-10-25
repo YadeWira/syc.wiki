@@ -4,10 +4,10 @@ Two codecs, each its own file (zpaq-std loads one codec per file, `codecs/<name>
 
 | codec | file | format | `library` starts with | levels | default |
 |---|---|---|---|---|---|
-| `sylz` | `sylz.so` / `sylz.dll` | v2 (frozen at v0.2.2) | `"sylz format v2 "` | 0 .. 10 | 1 |
-| `sylzec` | `sylzec.so` / `sylzec.dll` | v3 (frozen at v0.2.14): v2 plus Huffman-coded literals | `"sylz format v3 "` | 0 .. 10 | 1 |
+| `sylz` | `sylz.so` / `sylz.dll` (entry 0, and `zpaqstd_codec_v1`) | v2 (frozen at v0.2.2) | `"sylz format v2 "` | 0 .. 10 | 1 |
+| `sylzec` | the same file, entry 1 (`sylzec.so` / `.dll` of its own before v0.4.2) | v3 (frozen at v0.2.14): v2 plus Huffman-coded literals | `"sylz format v3 "` | 0 .. 10 | 1 |
 
-`sylzec` writes a v3 block when that is smaller, else a plain v2 block, and reads both; its levels are syc's `-ec` levels (0 .. 8 parse as v2's 2 .. 10, 9 and 10 price literals by their Huffman codes). zpaq-std tags its blocks `sylzec3` and uses the plugin to decode them only when its `library` starts with `"sylz format v3 "`; otherwise its own ZPAQL decoder (ZPAQSYLZ3) runs. Its format: [[sylz format]]; a Python reference decoder (`tools/sylz_ref.py`) and test vectors (`sylz-vectors.zip`) for writing that decoder. Both plugins are built by `plugin/build.sh` from the same sources (`plugin/sylz_zpaqstd.pas`, `plugin/sylzec_zpaqstd.pas`, `plugin/zs_codec.inc`), and `plugin/test_plugin.c` tests either.
+`sylzec` writes a v3 block when that is smaller, else a plain v2 block, and reads both; its levels are syc's `-ec` levels (0 .. 8 parse as v2's 2 .. 10, 9 and 10 price literals by their Huffman codes). zpaq-std tags its blocks `sylzec3` and uses the plugin to decode them only when its `library` starts with `"sylz format v3 "`; otherwise its own ZPAQL decoder (ZPAQSYLZ3) runs. Its format: [[sylz format]]; a Python reference decoder (`tools/sylz_ref.py`) and test vectors (`sylz-vectors.zip`) for writing that decoder. Since v0.4.2 both codecs are in one file, `sylz.so` / `sylz.dll`, built by `plugin/build.sh` from `plugin/sylz_zpaqstd.pas` and `plugin/zs_codec.inc`: `zpaqstd_codec_v1` returns sylz (what zpaq-std 1.7 and earlier load) and `zpaqstd_codecs_v1(i)` returns 0 sylz, 1 sylzec, then NULL. `plugin/test_plugin.c [--codec N]` tests either.
 
 ## sylz
 
