@@ -13,6 +13,7 @@ Done: decoder profiled and tuned (format v2's token table, assembler fast loop);
 ## Beyond sylz
 
 - Codecs further along the curve: LZ + entropy coding (zstd / lz6 class), high ratio (LZMA class).
+- **Formats frozen at v0.4.0**: the archive (format 2, with a codec byte per version) and the stream (version 4), with a reference reader and test vectors.
 - **The command line and archiver, in stages** (format: [syc archive format](syc-archive-format)):
   1. Options GNU-style, stdin/stdout, `t`, exit codes — **done in v0.3.0**.
   2. The `.syc` archive format — **designed** (append-only versions, dedup by 64 KiB content-defined fragments, BLAKE2s-256).

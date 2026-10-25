@@ -1,23 +1,28 @@
 # syc archive format (.syc)
 
-**Status: approved 2026-10-24; written and read by syc since v0.3.1, versions appended since v0.3.2** (see [Roadmap](Roadmap)). Provisional until syc 1.0 like every syc format: a pre-release may change it, and archives written by one pre-release are not promised to open with the next. Little-endian throughout; `varint` is unsigned LEB128 (7 bits a byte, low first, bit 7 = more follows, at most 10 bytes).
+**Format 2, frozen at tag v0.4.0.** syc writes it from v0.4.0 on; any later change is a new format number, and format 2 stays as described here. Test vectors and a reference reader written from this page: `syc-vectors.zip` in the v0.4.0 release and [`tools/syc_ref.py`](https://github.com/YadeWira/syc/blob/master/tools/syc_ref.py). Format 1 (syc 0.3.1–0.3.4) is the same except for a 16-byte `vhead` without the codec; syc reads it, and appends to it in format 1.
+
+Little-endian throughout; `varint` is unsigned LEB128 (7 bits a byte, low first, bit 7 = more follows, at most 10 bytes, value below 2^64).
 
 An archive is **append-only**: `syc a` on an existing archive adds a *version* at the end and never rewrites what is before it. A version holds only what changed since the previous one: new and modified files, their new data, and deletions. The state at version N is versions 1..N applied in order. Data is **deduplicated**: files are cut into content-defined *fragments*, and a fragment whose hash is already in the archive (in any version, or earlier in the same one) is not stored again.
 
 ```
 archive  := header  version*
-header   := "SYCA"  fmt:u8 (=1)  cdcMinLog:u8  cdcAvgLog:u8  cdcMaxLog:u8        8 bytes
+header   := "SYCA"  fmt:u8 (=2)  cdcMinLog:u8  cdcAvgLog:u8  cdcMaxLog:u8        8 bytes
 version  := vhead  block*  end  index  commit
-vhead    := "SYCV"  vnum:u32  time:i64 (seconds since 1970 UTC)                   16 bytes
+vhead    := "SYCV"  vnum:u32  time:i64  codec:u8  reserved:u8[3]               20 bytes
 block    := rawLen:u32  packed:u32  crc32:u32  payload                          as a .sylz stream's block
 end      := rawLen = 0                                                          4 zero bytes
 index    := "SYCI"  rawLen:u32  packed:u32  crc32:u32  payload                  the index, one block
 commit   := "SYCE"  vstart:u64  istart:u64  crc32:u32                           24 bytes
 ```
 
+- **header**: `6 ≤ cdcMinLog < cdcAvgLog < cdcMaxLog ≤ 24` (syc writes 14, 16, 19).
+- **vhead**: `vnum` is the version's number, 1 for the first and one more for each; `time` is when it was written, in seconds since 1970 UTC (information only); `codec` says what the version's blocks and index are: **1 = sylz** (the only one so far; a reader refuses another); `reserved` is zero.
+
 ## Blocks
 
-Exactly the block of a `.sylz` stream: `packed` bit 31 set = payload stored raw, otherwise one sylz block (format v2, or v3 when written with `-ec`); the low 31 bits are the payload length; `crc32` (IEEE, zlib's) of the raw data. `rawLen` ≤ 512 MiB. A block's raw data is the concatenation of the version's **new fragments**, in order; a fragment never spans two blocks. The writer closes a block when the next fragment would take it past the block size (`-b`, default 16 MiB).
+Exactly the block of a [`.sylz` stream](syc-stream-format): `packed` bit 31 set = payload stored raw (then the payload length equals `rawLen`), otherwise one block of the version's codec (sylz: format v2, or v3 when written with `-ec`, see [sylz format](sylz-format)); the low 31 bits are the payload length; `crc32` (IEEE, zlib's) of the raw data. `1 ≤ rawLen ≤ 2^29` (512 MiB). A block's raw data is the concatenation of the version's **new fragments**, in order, and its length is the sum of their sizes; a fragment never spans two blocks. syc closes a block when the next fragment would take it past the block size (`-b`, default 16 MiB).
 
 ## Fragments (content-defined chunking)
 
@@ -47,7 +52,7 @@ A fragment's identity is its **BLAKE2s-256** hash (RFC 7693, unkeyed, 32 bytes).
 
 ## The index
 
-The index block decompresses (sylz, as a data block; it may be stored) to:
+The index record is a block with a magic in front: stored or compressed with the version's codec, `rawLen ≤ 2^29`, its `crc32` checked like a block's. Its raw data is:
 
 ```
 indexdata := nblocks:varint  blockinfo[nblocks]
@@ -67,14 +72,16 @@ attrKind  := 0 none   1 Unix st_mode (permission bits, 12 bits)  + uid/gid follo
                for a symlink, directory: whether it points to one)
 ```
 
-- The version's new fragments are numbered from (fragments in earlier versions) + 1, in the order of `fraginfo`; the blocks hold them in that order, `blockinfo.frags` of them each. Block *k* starts at `vstart + 16 + Σ bytes` of the blocks before it, so a reader finds any fragment without scanning the data.
+- The version's new fragments are numbered from (fragments in earlier versions) + 1, in the order of `fraginfo`; the blocks hold them in that order, `blockinfo.frags` of them each (`nfrags` = the sum). Block *k* starts at `vstart + 20 + Σ bytes` of the blocks before it, so a reader finds any fragment without scanning the data; after the last block come the 4 zero bytes of `end`, then the index at `istart`.
+- Ranges: `12 ≤ blockinfo.bytes ≤ 12 + 2^29`, `1 ≤ blockinfo.frags`, `1 ≤ fraginfo.size ≤ 2^cdcMaxLog`; a path is 1 to 65535 bytes, a symlink's target up to 65535; `attrKind` ≤ 2, `attrs`, `uid`, `gid` < 2^32; a file's references are fragments 1 .. the last one of this version (a version may refer to fragments of earlier versions, never of later ones). Nothing follows the last entry.
+- `attrs`: with attrKind 1, the low 12 bits of `st_mode` (permissions, setuid, setgid, sticky); with attrKind 2, Windows attributes: 0x1 read-only, 0x2 hidden, 0x4 system, 0x20 archive, and 0x10 (directory) only on a symlink that points to a directory.
 - A file's references: `first` is a fragment number; each `delta` is the next one as zigzag(next − (previous + 1)), so a run of consecutive fragments codes as zeros. `size` must equal the sum of the referenced fragments' sizes. An empty file has `nrefs = 0` (then `first` is absent).
 - Entries are sorted by path (bytewise); a path appears at most once per version. An entry replaces the path's previous state; `deleted` removes it (and in a later version the path may come back).
 - Hard links are stored as separate files: dedup makes them cost a few bytes.
 
 ## Commit and recovery
 
-`vstart` is the offset of the version's `vhead`, `istart` that of its `index`; `crc32` covers the 20 bytes before it. A version counts only once its commit is complete and valid.
+`vstart` is the offset of the version's `vhead`, `istart` that of its `index`; `crc32` covers the 20 bytes before it. A version counts only once its commit is complete and valid: the first version's `vstart` is 8 and each next one starts right after the commit before it; the index record ends where the commit starts.
 
 - **Paths** are UTF-8 on every system (on Windows syc converts from and to UTF-16).
 - **Opening a file** (`a`, `x`, `l`, `t`, `i`): read the commit at the end; its `vstart` − 24 is the previous version's commit, down to `vstart = 8`. Every index is read through `istart`: no data is read to list or plan an extraction.
@@ -90,7 +97,7 @@ Not part of the format either: an entry whose type, size, mtime, attributes, own
 
 Not part of the format, but what a reader should do with it: never write through a symlink (an archive's symlinks are made after every file, and an existing directory on the way that is a symlink skips the entry); files go to a temporary name and are renamed when complete; directories get their times last, deepest first.
 
-## Integrity
+## Integrity (what a reader checks)
 
 Three levels, all checked by `syc t` and by `syc x` on what it extracts: each block's crc32 (and the sylz decoder's own bounds checks), the index's crc32 and structure (every number in range, sizes adding up), and each fragment's BLAKE2s-256 against the data it decodes to. Any failure exits with status 3.
 

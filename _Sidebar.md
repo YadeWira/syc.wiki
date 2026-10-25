@@ -4,6 +4,7 @@
 - [[Usage]]
 - [[sylz format]]
 - [[syc archive format]]
+- [[syc stream format]]
 - [[Benchmarks]]
 - [[Building]]
 - [[zpaq-std plugin]]
