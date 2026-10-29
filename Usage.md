@@ -118,7 +118,7 @@ syc k -pOLD --new-password-file new.txt backup.syc secret.bin.sylz
 SYC_PASSWORD=... SYC_NEW_PASSWORD=... syc k backup.syc
 ```
 
-- Archives and streams, in place, in a fraction of a second: the data is not recompressed or encrypted again. The data key stays the same and is wrapped again with the new password; only the 216-byte key record at the start of the file changes.
+- Archives and streams, in place: the data is not recompressed or encrypted again, so the time is three Argon2id runs whatever the size (under a second at 64 MiB on a recent PC). The data key stays the same and is wrapped again with the new password; only the 216-byte key record at the start of the file changes.
 - **Safe if interrupted:** syc writes the new password into the key record's free slot and flushes the file to the disk. Only then does it erase the old slot and flush again. A crash or power cut in between leaves a file that opens with the old password or the new one, never neither.
 - **The new password comes from**, in order: `--new-password=PASSWORD` (visible to other users, like `-p`), `--new-password-file FILE`, `SYC_NEW_PASSWORD`, else the terminal (twice). The current one comes from the usual sources (`-pPASSWORD`, `--password-file`, `SYC_PASSWORD`, the terminal). With several FILEs, the same two passwords serve them all.
 - `--kdf-mem MIB` sets Argon2id's memory for the new password (default: the current one's).
