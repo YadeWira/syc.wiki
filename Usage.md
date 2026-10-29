@@ -10,6 +10,7 @@ syc i ARCHIVE                        versions, sizes, deduplication
 syc t [options] [FILE...]            check archives and streams, write nothing
 syc c [options] [FILE...]            compress each FILE to FILE.sylz
 syc d [options] [FILE...]            decompress each FILE.sylz to FILE
+syc k [options] FILE...              change the password of encrypted ones
 ```
 
 ## Options, in general
@@ -106,7 +107,23 @@ SYC_PASSWORD=... syc d secret.bin.sylz
 
   Reading never needs `-p`. With no password and no terminal, syc exits with 2.
 - **Adding a version** to an encrypted archive needs its password and keeps its mode. A plain archive cannot get a password added to it.
+- **Changing the password: `syc k`** (below).
 - **The code is syc's own.** The algorithms are standard, and the code is checked against the RFCs' test vectors and against libsodium, OpenSSL and hashlib. An outside review is still welcome before relying on it for anything critical. Format: [syc encryption](syc-encryption).
+
+### syc k: a new password
+
+```sh
+syc k backup.syc                      # asks for the current one, then the new one twice
+syc k -pOLD --new-password-file new.txt backup.syc secret.bin.sylz
+SYC_PASSWORD=... SYC_NEW_PASSWORD=... syc k backup.syc
+```
+
+- Archives and streams, in place, in a fraction of a second: the data is not recompressed or encrypted again. The data key stays the same and is wrapped again with the new password; only the 216-byte key record at the start of the file changes.
+- **Safe if interrupted:** syc writes the new password into the key record's free slot and flushes the file to the disk. Only then does it erase the old slot and flush again. A crash or power cut in between leaves a file that opens with the old password or the new one, never neither.
+- **The new password comes from**, in order: `--new-password=PASSWORD` (visible to other users, like `-p`), `--new-password-file FILE`, `SYC_NEW_PASSWORD`, else the terminal (twice). The current one comes from the usual sources (`-pPASSWORD`, `--password-file`, `SYC_PASSWORD`, the terminal). With several FILEs, the same two passwords serve them all.
+- `--kdf-mem MIB` sets Argon2id's memory for the new password (default: the current one's).
+- **Exits:** a wrong current password exits with 3 and leaves the file as it was; a file that is not encrypted exits with 2; stdin is refused (2).
+- **What it cannot do:** anyone who had the old password and a copy of the file (or of its data key) can still read that copy, and the data key, unchanged, still opens the new file's data. To lock out a person who knew the old password, recompress: `syc x`, then `syc a -p` into a new archive.
 
 ## Single files: syc c / d
 
