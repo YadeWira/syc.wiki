@@ -15,7 +15,7 @@ sylz is available to [zpaq-std](https://github.com/YadeWira/zpaq-std) as `-ma:sy
 
 - Shipped in zpaq-std: v1.1.0 with syc v0.2.2's plugin; [v1.2.0](https://github.com/YadeWira/zpaq-std/releases/tag/v1.2.0) with v0.2.7's (levels 0–10, and blocks flagged as format v3 refused on both sides); [v1.6.0](https://github.com/YadeWira/zpaq-std/releases/tag/v1.6.0) with v0.2.8's; [v1.7.0](https://github.com/YadeWira/zpaq-std/releases/tag/v1.7.0) with v0.2.10's.
 - Format: sylz **v2, frozen at tag v0.2.2**. A later sylz format would be a new codec name in zpaq-std. From the commit after v0.2.6 the plugin refuses blocks flagged as format v3 (bit 31 of the first u32): before, it passed them to `SylzDecompress`, which reads v3 too.
-- Source: [`plugin/sylz_zpaqstd.pas`](https://github.com/YadeWira/syc/blob/master/plugin/sylz_zpaqstd.pas); binaries for Linux x86-64/arm64 and Windows x86-64/32-bit in the v0.2.2 release (`sylz-zpaqstd-*`, rename to `sylz.so` / `sylz.dll`).
+- Source: [`plugin/sylz_zpaqstd.pas`](https://github.com/YadeWira/syc/blob/master/plugin/sylz_zpaqstd.pas); binaries for Linux x86-64/arm64 and Windows x86-64/32-bit in every release since v0.2.2 (`sylz-zpaqstd-*`, rename to `sylz.so` / `sylz.dll`).
 
 ## Format identity (agreed with zpaq-std)
 
