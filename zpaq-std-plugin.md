@@ -40,7 +40,7 @@ Up to v0.2.4 the levels were −2..12. The level is only a compressor setting: e
 | `query`, `data` | NULL |
 | threads | safe to call from several threads at once (thread-safe RTL heap, no mutable global state) |
 
-On 32-bit targets the fast levels (0–2) hash 4 bytes instead of 6, so their output differs from the 64-bit builds' (both decode everywhere).
+Every target writes the same bytes. Until syc 0.5.1, 32-bit targets hashed the fast levels on 4 bytes instead of 6, so their output differed from the 64-bit builds' (both decode everywhere).
 
 ## Building
 
