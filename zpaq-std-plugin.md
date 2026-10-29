@@ -15,7 +15,7 @@ sylz is available to [zpaq-std](https://github.com/YadeWira/zpaq-std) as `-ma:sy
 
 - Shipped in zpaq-std: v1.1.0 with syc v0.2.2's plugin; [v1.2.0](https://github.com/YadeWira/zpaq-std/releases/tag/v1.2.0) with v0.2.7's (levels 0–10, and blocks flagged as format v3 refused on both sides); [v1.6.0](https://github.com/YadeWira/zpaq-std/releases/tag/v1.6.0) with v0.2.8's; [v1.7.0](https://github.com/YadeWira/zpaq-std/releases/tag/v1.7.0) with v0.2.10's.
 - Format: sylz **v2, frozen at tag v0.2.2**. A later sylz format would be a new codec name in zpaq-std. From the commit after v0.2.6 the plugin refuses blocks flagged as format v3 (bit 31 of the first u32): before, it passed them to `SylzDecompress`, which reads v3 too.
-- Source: [`plugin/sylz_zpaqstd.pas`](https://github.com/YadeWira/syc/blob/master/plugin/sylz_zpaqstd.pas); binaries for Linux x86-64/arm64 and Windows x86-64/32-bit in every release since v0.2.2 (`sylz-zpaqstd-*`, rename to `sylz.so` / `sylz.dll`).
+- Source: [`plugin/sylz_zpaqstd.pas`](https://github.com/YadeWira/syc/blob/master/plugin/sylz_zpaqstd.pas); binaries for Linux x86-64/arm64 and Windows x86-64/32-bit in every release since v0.2.2, and for Linux x86 and macOS arm64 since v0.5.4 (`sylz-zpaqstd-*`, rename to `sylz.so` / `sylz.dylib` / `sylz.dll`). On macOS the exports carry Darwin's leading underscore (`_zpaqstd_codec_v1`), which FPC 3.2.2 leaves out unless told.
 
 ## Format identity (agreed with zpaq-std)
 
@@ -50,6 +50,9 @@ plugin/build.sh win64
 FPC=$SRC/compiler/ppc386 plugin/build.sh win32 -Fu$SRC/rtl/units/i386-win32
 FPC=$SRC/compiler/ppca64 plugin/build.sh linux-arm64 -Fu$SRC/rtl/units/aarch64-linux \
   -Fl/usr/lib/gcc-cross/aarch64-linux-gnu/14 -Fl/usr/aarch64-linux-gnu/lib
+FPC=/opt/fpc-i386/fpc plugin/build.sh linux-i386     # scripts/fpc-i386.sh
+plugin/build.sh linux-arm64-native                    # on an arm64 host
+plugin/build.sh macos-arm64                           # on the Mac: sylz.dylib
 ```
 
 Cross compilers: [[Building]]. The arm64 library links against libc (pthreads, for `cthreads`), hence the gcc cross directories.
@@ -63,4 +66,4 @@ cc -O2 -pthread plugin/test_plugin.c -o out/test_plugin -ldl
 out/test_plugin out/plugin/linux-x86_64/sylz.so FILES...
 ```
 
-Passes on Linux x86-64, Linux arm64 (qemu-user), Windows 10 x64 and Windows 7 SP1 (32-bit plugin under WoW64).
+Passes on Linux x86-64, Linux arm64 (qemu-user), Windows 10 x64 and Windows 7 SP1 (32-bit plugin under WoW64). Since v0.5.4 CI builds the plugin and runs this test on both codecs on every platform (Linux x86-64/arm64/x86, macOS arm64, Windows x64/x86). 32-bit Linux: `gcc -m32 -msse`; macOS: `cc` without `-ldl`.
