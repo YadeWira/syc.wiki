@@ -4,8 +4,8 @@ Rough order; nothing here is a promise.
 
 ## sylz
 
-- Format v3 (`-ec`): decodes at ~2200–2400 MB/s against v2's ~3100–3400, with the Huffman decoder at this CPU's limit (latency bound). Options: decode the literal chunks on a second thread, a higher minimum gain per chunk, or accept it as a slower high-ratio mode. Not frozen until that is settled.
-- Entropy-coding tokens and offsets too (order-0 per chunk promised ~30.5% at the top level).
+- **Formats v4 and v5** (v0.6.0, provisional): three streams, the previous offset again, split sequences, a token table per chunk. Smaller than v2 and v3 at every level (about a point). To do before freezing them: speed. Compression at levels 0–3 is 11–19% slower than v2's (the second pass that writes the tokens and builds each chunk's table), decoding is within a few percent of v2's either way, and v5 decodes up to 14% slower than v3. Then the zpaq-std codecs for them.
+- Entropy-coding tokens too (v5: its tokens are a byte stream of their own now), and a faster literal decoder (zxc's PivCo-Huffman layout decodes with SIMD).
 - A "heavy" variant with a larger window for the high levels.
 
 Done: decoder profiled and tuned (format v2's token table, assembler fast loop); fast levels 0–1 (16-bit tables, closed 2026-10-18); levels 2–3 rebuilt on two hash tables (v0.2.6); levels 4–8 on lz4hc's parse with an assembler chain search (v0.2.8); levels 9–10's optimal parser on a binary-tree match finder (v0.2.9/v0.2.10); C fast paths for 32-bit Windows and arm64, and C parses over the assembler searches on x86_64 (v0.2.11); decode-aware optimal parsing at levels 9–10.

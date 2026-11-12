@@ -6,12 +6,17 @@ syc is two tools in one program: an **archiver** (`.syc`: files and directories,
 syc a [options] ARCHIVE PATH...      add: a new archive, or a new version of one
 syc x [options] ARCHIVE [FILTER...]  extract
 syc l [options] ARCHIVE [FILTER...]  list
-syc i ARCHIVE                        versions, sizes, deduplication
+syc i FILE                           an archive's versions, a stream's blocks
 syc t [options] [FILE...]            check archives and streams, write nothing
 syc c [options] [FILE...]            compress each FILE to FILE.sylz
 syc d [options] [FILE...]            decompress each FILE.sylz to FILE
 syc k [options] FILE...              change the password of encrypted ones
+syc b [options] FILE...              benchmark the codec on each FILE, in memory
+syc s                                self-test: does this binary work here?
+syc r                                a report to paste into a bug report
 ```
+
+Each command also answers to its word: `syc add`, `extract`, `list`, `info`, `test`, `compress`, `decompress`, `key`, `bench`, `selftest`, `report`, `help`.
 
 ## Options, in general
 
@@ -26,9 +31,14 @@ syc k [options] FILE...              change the password of encrypted ones
 - **`-ec`** (extra compression): literals are Huffman-coded (sylz format v3).
   - Smaller output, about 2/3 of the decoding speed.
   - Levels 0..10: 0–8 parse as v2's levels 2–10, while 9 and 10 price each literal by its code.
+- **`-F N`, `--format N`** (since 0.6.0, experimental): the sylz block format. 2 is the default (3 with `-ec`); 4 (5 with `-ec`) is smaller at every level (about a point), not faster yet, and **not frozen yet**: until it is, read such files with the syc version that wrote them. See [sylz format](sylz-format).
 - **`-t N`:** N threads, default 1. The output is the same bytes whatever N.
 - **`-q` / `-v`:** only errors / more detail (`a` and `x` name each entry).
-- **`--progress` / `--no-progress`:** a progress line on stderr. By default it appears when stderr is a terminal.
+- **`--progress` / `--no-progress`:** a progress bar on stderr (percent, bytes, speed, time left). By default it appears when stderr is a terminal.
+- **`--stats`** (`a`, `x`, `c`, `d`, `t`): at the end, bytes in and out, ratio, time, speed, threads and peak memory.
+- **`--color auto|always|never`:** colours for errors, warnings and headings; `auto` (the default) uses them on a terminal and honours `NO_COLOR`.
+- **`--debug`:** when something fails, also print what kind of error it was and where (file, block, offset), and how long each phase took. Add it when reporting a problem.
+- **`--paths auto|c|pascal`** (or `SYC_PATHS`): which code paths run. syc has assembler and C versions of its hot loops next to the Pascal reference ones; `--paths pascal` uses only those, which tells a fast-path bug from a format one.
 
 ## Archives
 
@@ -154,6 +164,20 @@ syc t --raw --size 123456 data.bin.sylzraw
 - **Decoding:** the block does not hold its decoded size, so `d` and `t` need `--size`. `c` prints that size.
 - **Checking:** a wrong size or a damaged block is refused (exit 3), but nothing checks the data itself: there is no CRC.
 - **What it is for:** feeding or testing other sylz decoders. For files, the `.sylz` stream is the safer choice.
+
+## For bug reports and development: syc r, s, b
+
+- **`syc r`** prints what a bug report needs: the syc version and commit, the compiler and target, which code paths were built and which this CPU uses, the system, CPU and memory, the `SYC_*` variables that are set (names only, never their values) and the self-test's result. Paste it into the issue: <https://github.com/YadeWira/syc/issues>.
+- **`syc s`** runs the self-test on its own: the codec at every level and format through each code path (they must write the same bytes), damaged blocks (they must be refused), the checksums, hashes and ciphers against known answers, and a stream and an archive written, checked and read back. A few seconds; exit 0, or 4 with the failed checks named.
+- **`syc b FILE...`** benchmarks the codec on each file, in memory, one thread: compressed size, ratio, compression and decompression speed per level, with the round trip checked.
+
+```sh
+syc b data.bin                      # every level
+syc b --levels 1,4,9 data.bin       # some (or a range: 0-10)
+syc b -ec --time 3 data.bin         # format v3, at least 3 s per measurement
+syc b -F 4 data.bin                 # format v4 (-F 4 -ec: v5)
+syc i -v file.sylz                  # a stream's header and every block
+```
 
 ## Exit status
 
