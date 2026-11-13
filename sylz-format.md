@@ -174,9 +174,54 @@ Any other value is malformed. The built-in table is `SYLZ_TOKENS4` in `src/sylz.
 
 **The literal chunks of v5** are v3's (65536 literals each, the last one 1..65536; the lengths, the canonical codes and the bit order as in v3), except that a Huffman chunk has **eight streams** and deals its `c` symbols out to them in turn: symbol `j` (0-based) is in stream `j mod 8`, which therefore holds `ceil((c - k) / 8)` symbols for stream `k` = 0..7, in order. Its mode byte is `0x03`; modes 1 and 2 are not allowed in v5 (and mode 3 not in v3). `size1 .. size8` are the streams' byte lengths, the chunk is exactly `1 + 128 + 16 + size1 + .. + size8` bytes, each stream must end inside its own bytes, and `c >= 256`, as in v3. Why eight: a decoder's chain from one symbol of a stream to the next (a table load, a shift) takes about 7 cycles, so with four streams it cannot go below 1.75 cycles a literal; with eight a prototype took 1.39 against 1.93 (Silesia's literals), syc's v5 decoder 6-8% fewer cycles per byte at -ec 0 and 1, and dealing the symbols out in turn lets a decoder write each round of eight symbols to consecutive bytes. (syc's v5 parses at v3's levels with v4's parsers.)
 
-**Limits, for a decoder**: a token table entry's fields as above; distances 1..65536; `tokLen` under 2^29 (2^14 with bit 29 set), each chunk's `n` under 2^30, `offCount` under 2^32; the same Huffman chunk limits as v3 (mode 3: eight 16-bit stream sizes). Every loop is bounded by a count known before it starts.
+**Telling the formats apart.** Every sylz block starts with a u32 whose top two bits say its format, so a decoder for v4 or v5 can take a block of the formats below too (an encoder of v4 may write a v2 block where that is smaller, one of v5 a v2, v3 or v4 block):
 
-**Damaged data**: reject a chunk header or update that does not fit `tokLen`, a malformed table entry, an offset count of more than 5 bytes or over 32 bits, offsets past the block, a literal chunk of a mode other than 0 and 3, lengths past the block, an extension that runs past its chunk, a sequence that needs offset bytes the stream no longer has, a literal run past the literals or the output, a match before the output's start or past its end, offsets left over, tail literals that do not fill the block exactly.
+| bit 31 | bit 30 | format | where described |
+|---|---|---|---|
+| 0 | 0 | v2 | above |
+| 1 | 0 | v3 | above (its literal chunks of modes 0, 1, 2) |
+| 0 | 1 | v4 | this section |
+| 1 | 1 | v5 | this section (literal chunks of modes 0, 3) |
+
+zpaq-std's plugin codecs read: `sylz` v2; `sylzec` v2 and v3; `sylz4` v2 and v4; `sylz5` all four. A block of 0 bytes decoded is the 4-byte header and nothing else: `00 00 00 00` from a v2 or v3 encoder, `00 00 00 40` (v4, no tokens) from syc's v4 and v5 encoders. A block that does not compress is written with no tokens (`tokLen` 0, the input as the literals, v4) or, by the container, stored; it is never bigger than `SylzBound(n)` = n + n div 255 + 24 bytes.
+
+**Limits, all of them, for a decoder:**
+
+| what | limit |
+|---|---|
+| decoded size of a block | at most 2^29 bytes (512 MiB); encoders do not write larger v4/v5 blocks, and a decoder may reject them |
+| the block, compressed | at most `SylzBound(n)` (n + n div 255 + 24) |
+| `tokLen` | under 2^29; under 2^14 in a block of one chunk (bit 29) |
+| `offCount` | under 2^32 (the varint's 5th byte at most 15); under 2^14 in a block of one chunk; and never more than the bytes after it allow (2 each) |
+| a chunk's `n` | under 2^14 (2-byte header) or 2^30 (4-byte header); the token bytes of the block bound it anyway. syc writes chunks of at most 131072 token bytes, but a decoder must not assume it |
+| chunks per block | no limit of their own: each takes at least 2 bytes of `tokLen` (a chunk of 0 token bytes is valid) |
+| an update | 1 to 256 entries (its count byte + 1); an entry may be listed twice (the later one wins) |
+| the token table | 256 entries of 16 bits; a decoder keeps the running table (and whatever it derives from it) |
+| a token | literals 0..16, or extended; match 0..32, or extended |
+| an extended length | a 255-run inside the token's chunk; with the decoded size at most 2^29, every valid length is under 2^29, so a decoder may reject an extension sum of 2^30 or more (syc's 32-bit builds do) |
+| distance | 1..65536 (a new offset: the u16 + 1); the previous offset starts at 1 in each block |
+| literal chunks (v5) | 65536 literals each, the last 1..65536; mode 3 needs at least 256 (fewer: a raw chunk, mode 0) |
+| Huffman codes (v5) | lengths 1..11, a complete prefix code over 2 or more symbols, at most 256 symbols |
+| a Huffman stream (v5) | at most 65535 bytes (u16 size); a chunk of 65536 literals at 11 bits needs 11264 per stream |
+
+**Memory a decoder needs**, besides the compressed block (read from front to back, except that the offsets and the literal section start where the token stream ends, so it reads three places at once) and the output (written front to back; a match reads up to 65536 bytes back): the running token table, 256 entries (syc keeps 256 u32 plus a fast copy). v5 adds the literal chunks' decoding: a decoder can decode all literals first, into a buffer of `litCount` bytes (at most the decoded size), as format v3's reference does, or one chunk at a time as the sequences reach them, 65536 bytes (syc's way); each Huffman chunk needs its decode table (2^11 entries of a symbol and a length, as v3).
+
+**The eight streams of a mode-3 chunk, exactly.** `c` symbols, `c >= 256`; stream k (k = 0..7) holds the symbols j with j mod 8 = k, in increasing j, so ceil((c - k) / 8) of them (c >= 256, so every stream has at least 32). The streams are stored one after the other, stream 0 first (`size1` is stream 0's length). Within a stream, as in v3: codes LSB first, a code's first bit the lowest unused bit, each stream starting on a byte, the last byte padded with zeros, and its codes must end inside its `size` bytes. Decoding: symbol 0 from stream 0, symbol 1 from stream 1, ..., symbol 7 from stream 7, symbol 8 from stream 0 again, and so on; or each stream on its own into positions k, k + 8, k + 16, ... (the same result).
+
+**The table's updates, step by step.** At the start of the block, `table := SYLZ_TOKENS4` (the 256 entries listed below). Then for each chunk, in order: if its update flag is set (bit 0 of its header, or bit 28 of the block header in a block of one chunk), read `count - 1` (a byte), then `count` triples (`code`, `entry` u16); for each, in order, `table[code] := entry`, rejecting a malformed entry. Then decode the chunk's token bytes with `table` as it now is. The table is not reset between chunks, only at the next block. Example: a block of two chunks. The first chunk's header `0x0005` is 2 bytes: n = 1 token byte (bits 2-15: 1), bit 0 set: an update follows, `00 07 84 00`: count 1, code 7 becomes entry `0x0084` (4 literals, match 4, new offset), then the token byte `07`: 4 literals and a 4-byte match at a new offset (the built-in code 7 was (0, 11, new)). The second chunk's header `0x0004`: n = 1, no update; its token byte `07` is still (4, 4, new), the first chunk's update in force; and a later block starts again from the built-in table, where code 7 is (0, 11, new). As bytes, with 2 offsets (distance 4 each) and the literals `abcdefgh`: `0A 00 00 40  05 00 00 07 84 00 07  04 00 07  02  03 00 03 00  61 62 63 64 65 66 67 68`, which decodes to the 16 bytes `abcdabcdefghefgh`.
+
+**What a decoder must reject** (`tools/sylz_bad.py` writes one damaged block for each, with valid controls; syc rejects them all on its assembler, C and Pascal paths, and CI checks it):
+
+- the block: `tokLen` past the block; an offset count of more than 5 bytes, over 32 bits, or larger than the bytes after it allow; offsets past the block;
+- the chunks: a chunk header cut by the end of the token stream; a chunk's `n` past the token stream; an update longer than what is left; a malformed table entry (bits 12-15 set, literals 17..30, match 33..62);
+- the tokens: an extension that runs past its chunk; a new-offset token when the offsets are used up; a literal run longer than the literals left or the output; a match (also of 0 bytes) whose distance reaches before the output's start, including the previous offset of 1 at the very start; a match past the decoded size;
+- the end: offsets left over; tail literals that do not fill the decoded size exactly, or go past it;
+- v5's literal section: a literal count of 0 or over the decoded size; a chunk of a mode other than 0 and 3; a mode-3 chunk under 256 symbols; code lengths over 11, or not a complete prefix code over two or more symbols; a stream whose codes end past its size; stream sizes past the block; bytes left after the literal chunks;
+- and in v3, a mode-3 chunk.
+
+A decoder must never read outside the block or write outside the decoded size, on any input, and every loop is bounded by a count known before it starts (tokens by `tokLen`, extensions by their chunk's bytes, symbols by `c`, chunks by `litCount`, update entries by their count), so a decoder written this way always ends.
+
+**The same bytes everywhere**: syc's encoders (x86-64 assembler, C, Pascal; on Linux x86-64, arm64 and x86, Windows x64 and x86, macOS arm64) write byte-identical v4 and v5 blocks at every level; CI checks it on every push.
 
 **Reference**: `tools/sylz_ref.py` decodes v4 and v5 from this description; `tests/sylzvectors.pas` writes vectors for them too (directories `sylz4` and `sylz5`).
 

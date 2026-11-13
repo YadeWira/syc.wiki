@@ -1,13 +1,17 @@
 # zpaq-std plugins
 
-Two codecs, each its own file (zpaq-std loads one codec per file, `codecs/<name>`, its `name` the same as the file's and `-ma:<name>`'s):
+Four codecs in one file, `sylz.so` / `sylz.dll` / `sylz.dylib` (`zpaqstd_codecs_v1(i)`, i = 0..3, then NULL):
 
 | codec | file | format | `library` starts with | levels | default |
 |---|---|---|---|---|---|
 | `sylz` | `sylz.so` / `sylz.dll` (entry 0, and `zpaqstd_codec_v1`) | v2 (frozen at v0.2.2) | `"sylz format v2 "` | 0 .. 10 | 1 |
 | `sylzec` | the same file, entry 1 (`sylzec.so` / `.dll` of its own before v0.4.2) | v3 (frozen at v0.2.14): v2 plus Huffman-coded literals | `"sylz format v3 "` | 0 .. 10 | 1 |
+| `sylz4` | the same file, entry 2 (since v0.8.0) | v4 (frozen at v0.8.0); writes v4, or v2 where smaller; reads v2 and v4 | `"sylz format v4 "` | 0 .. 10 | 1 |
+| `sylz5` | the same file, entry 3 (since v0.8.0) | v5 (frozen at v0.8.0); writes v5, or v2, v3 or v4 where smaller; reads all four | `"sylz format v5 "` | 0 .. 10 (`-ec`'s) | 1 |
 
-`sylzec` writes a v3 block when that is smaller, else a plain v2 block, and reads both; its levels are syc's `-ec` levels (0 .. 8 parse as v2's 2 .. 10, 9 and 10 price literals by their Huffman codes). zpaq-std tags its blocks `sylzec3` and uses the plugin to decode them only when its `library` starts with `"sylz format v3 "`; otherwise its own ZPAQL decoder (ZPAQSYLZ3) runs. Its format: [[sylz format]]; a Python reference decoder (`tools/sylz_ref.py`) and test vectors (`sylz-vectors.zip`) for writing that decoder. Since v0.4.2 both codecs are in one file, `sylz.so` / `sylz.dll`, built by `plugin/build.sh` from `plugin/sylz_zpaqstd.pas` and `plugin/zs_codec.inc`: `zpaqstd_codec_v1` returns sylz (what zpaq-std 1.7 and earlier load) and `zpaqstd_codecs_v1(i)` returns 0 sylz, 1 sylzec, then NULL. `plugin/test_plugin.c [--codec N]` tests either.
+sylz4 and sylz5 take blocks of at most 512 MiB (bound() returns 0 beyond it), the formats' limit. zpaq-std's plan (agreed 2026-11-13): once they are in, `-ma:sylz` writes v4 through sylz4 and `-ma:sylzec` v5 through sylz5, and sylz and sylzec stay in the file to read the archives already written (tags `sylz2`, `sylzec3`). The formats, with every limit, the decoder's memory and what it must reject: [[sylz format]]; damaged blocks for a decoder: `tools/sylz_bad.py`.
+
+`sylzec` writes a v3 block when that is smaller, else a plain v2 block, and reads both; its levels are syc's `-ec` levels (0 .. 8 parse as v2's 2 .. 10, 9 and 10 price literals by their Huffman codes). zpaq-std tags its blocks `sylzec3` and uses the plugin to decode them only when its `library` starts with `"sylz format v3 "`; otherwise its own ZPAQL decoder (ZPAQSYLZ3) runs. Its format: [[sylz format]]; a Python reference decoder (`tools/sylz_ref.py`) and test vectors (`sylz-vectors.zip`) for writing that decoder. Since v0.4.2 both codecs are in one file, `sylz.so` / `sylz.dll`, built by `plugin/build.sh` from `plugin/sylz_zpaqstd.pas` and `plugin/zs_codec.inc`: `zpaqstd_codec_v1` returns sylz (what zpaq-std 1.7 and earlier load) and `zpaqstd_codecs_v1(i)` returns 0 sylz, 1 sylzec, then NULL. `plugin/test_plugin.c [--codec N]` tests each (N = 0..3), including which block formats each codec reads and refuses.
 
 ## sylz
 
