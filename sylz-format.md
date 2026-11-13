@@ -64,33 +64,48 @@ A decoder (what `HufDecodeChunk` in `src/sylzhuf.pas` does): build a 2^11-entry 
 
 **Stability**: frozen at tag v0.2.14. From then on any change is a new format (a new codec name in zpaq-std). Mode 1 stays readable.
 
-## Formats v4 and v5 (provisional, syc 0.6.0)
+## Formats v4 and v5 (provisional, syc 0.6.0; this layout since 0.7.0)
 
-**Not frozen: until they are, only the syc version that wrote a block is sure to read it.** syc writes them with `--format 4` (v4) and `--format 4 -ec` or `--format 5` (v5); in `.syc` archives and `.sylz` streams they are codec 2. v5 is to v4 what v3 is to v2: the same block with the literals in v3's Huffman chunks.
+**Not frozen: until they are, only the syc version that wrote a block is sure to read it.** syc writes them with `--format 4` (v4) and `--format 4 -ec` or `--format 5` (v5); in `.syc` archives and `.sylz` streams they are codec 2. v5 is to v4 what v3 is to v2: the same block with the literals in Huffman chunks (with eight streams).
 
 What changes from v2, and why:
 
 - **Three streams**: tokens, offsets, literals. A token is one byte, so the decoder finds the next one whatever the sequence holds, and a sequence only takes two offset bytes when it needs them.
 - **The previous offset again** ("repeat offset"): a token can say "the same distance as the last match", which costs no offset bytes. In structured data (records, tables, executables) a fifth to a half of the matches are of this kind; such a match may be as short as 2 bytes.
 - **Split sequences instead of escapes**: a token with no match (literals only) and a token with no literals at the previous offset let the encoder write a 20-literal run or a 50-byte match as two plain tokens, which the decoder's fast loop takes without a branch. Only literal runs over 32 and matches over 64 need an extension (the encoder's choice; the format allows either way).
-- **A token table per chunk**: the token stream is cut into chunks, and each one uses the built-in table or one of its own, 512 bytes, made from the pairs that chunk uses most.
+- **A token table that each chunk can change**: a block starts with the built-in table, and a chunk can replace entries of it, 3 bytes each, with the pairs its sequences use more; the chunks after it go on from that table.
+- **Small headers**: a block of one small chunk has that chunk's header and the offsets' count in its own 4-byte header, and the offsets' count is otherwise 1 to 5 bytes, so a 4 KiB block pays no more header than in v2.
+- **Eight Huffman streams** in v5's literal chunks, so that a decoder is not bound by one stream's chain from symbol to symbol.
 
-silesia.tar, same session and core as v2 (2026-11-12): level 1 43.12% against 44.55%, level 9 35.06% against 36.04%; every file of Silesia is smaller at levels 1, 6 and 9 except two within 0.11%. Speed is not there yet: decoding is within a few percent of v2's either way, and compression is 11-19% slower at levels 0 to 3 (the second pass that writes the tokens). Tables: [[Benchmarks]].
+Where it stands (syc 0.7.0, 2026-11-13; one block of each corpus, one core, user-space cycles from `perf stat`; tables: [[Benchmarks]] and the README): at every level 0-10 v4 is smaller than v2 and v5 smaller than v3, on silesia.tar, on the mixed corpus and on every file of Silesia; v4 decodes in 11-26% fewer cycles than v2 on silesia.tar (5-14% on the mixed corpus), v5 in 18-28% fewer than v3 (21-27%); and both compress in fewer: v4 5-18% fewer than v2 on silesia.tar (8-39% on the mixed corpus), v5 5-36% fewer than v3 (7-38%). In syc 0.6.0 (an earlier layout, which 0.7.0 does not read) v4 compressed 11-19% slower than v2 at levels 0-3 and v5 decoded up to 14% slower than v3.
+
+syc's encoder (an encoder's choices, not the format's): at levels 0-3 a chunk's first 8192 sequences are recorded, the table's update made from them, and the rest of the chunk's tokens written as the sequences are found, up to 131072 token bytes; at levels 4-10 each chunk's update comes from all of its 131072 sequences. A block that would come out bigger than its input is written with no tokens.
 
 All integers little-endian.
 
 ```
-block     := hdr:u32  offLen:u32  tokens[tokLen]  offsets[offLen]  litsection
-hdr       := tokLen (bits 0-29) | bit 30: always set | bit 31: literals entropy-coded (v5)
+block     := hdr:u32  tokens[tokLen]  [offCount]  offsets[2 * offCount]  litsection
+hdr       := bit 31: literals entropy-coded (v5) | bit 30: always set | bit 29: 0
+             | tokLen (bits 0-28)
+           | bit 31 | bit 30 | bit 29: 1, one chunk
+             | bit 28: that chunk's update flag | offCount (bits 14-27) | tokLen (bits 0-13)
+offCount  := 1 to 5 bytes, 7 bits each, low bits first, bit 7 set on all but the last;
+             only with bit 29 clear and tokLen > 0
 tokens    := chunk*                          exactly tokLen bytes
-chunk     := chdr:u32  [table: 256 x u16]  token-bytes[n]
-chdr      := n (bits 0-29) | bit 30: 0 | bit 31: a table follows
-offsets   := (distance - 1):u16 *            offLen is even
+chunk     := chdr  [update]  token-bytes[n]  bit 29 set: one chunk, no chdr, n = tokLen
+chdr      := u16: bit 0: an update follows | bit 1: 0 | n (bits 2-15)
+           | u32: bit 0: an update follows | bit 1: 1 | n (bits 2-31)
+update    := (count - 1):u8  (code:u8  entry:u16) * count
+offsets   := (distance - 1):u16 *
 litsection:= literals[...]                   bit 31 clear
-           | litCount:u32  chunk*            bit 31 set: as in format v3
+           | litCount:u32  chunk5*           bit 31 set: as in format v3, with chunk5
+chunk5    := 0x00  raw[c]
+           | 0x03  lengths[128]  size1:u16 .. size8:u16  stream1 .. stream8
 ```
 
-Bit 30 of the first u32 tells a v4/v5 block from a v2/v3 one (whose decoders reject it as an impossible control length).
+Bit 30 of the first u32 tells a v4/v5 block from a v2/v3 one (whose decoders reject it as an impossible control length). A block without tokens (all literals) has neither an offset count nor offsets.
+
+**An encoder may write a v2 or v3 block instead** where that layout is smaller: syc's does for a block of one chunk with few matches at the previous offset (small inputs, a 4 KiB piece of text say), where this layout's missing codes cost more than its repeats save. A decoder takes each block by its header, so a v4 or v5 stream may hold blocks of the format below it. **A block with no tokens** (`tokLen` 0: the header, then the literals as the tail; in v5 possibly in literal chunks) is valid too; syc writes one where a block would come out bigger than its input.
 
 **A token** is an index into the chunk's table. A table entry gives: the literal length (0..16, or *extended*), the match length (0..32, or *extended*), and whether the match is at a **new offset** (the next two bytes of the offset stream, distance 1..65536) or at the **previous offset** (the distance of the last sequence before it, whatever its match length; 1 at the start of the block).
 
@@ -98,7 +113,7 @@ Decoding a token: its literal length, plus a 255-run extension read from the tok
 
 After the last chunk, what is left of the literal stream is the block's tail, and the offset stream must have been used up exactly.
 
-**A table in a chunk**: 256 entries of 16 bits.
+**The table** is the built-in one at the start of every block. A chunk with an update replaces the entries it lists (`code`: the token, `entry`: its new value, as below), for that chunk and the ones after it, until the block ends. An entry is 16 bits:
 
 ```
 entry := literals (bits 0-4: 0..16, or 31 = extended)
@@ -107,7 +122,7 @@ entry := literals (bits 0-4: 0..16, or 31 = extended)
        | bits 12-15: 0
 ```
 
-Any other value is malformed. A chunk without a table uses the built-in one, `SYLZ_TOKENS4` in `src/sylz.pas` (below). An encoder may use any table; syc's keeps the entries its splitting falls back on (literal-only tokens of 1..16, every match length with no literals) and gives the rest to the pairs the chunk uses most (`BuildTable4`).
+Any other value is malformed. The built-in table is `SYLZ_TOKENS4` in `src/sylz.pas` (below). An encoder may change any entry; syc's keeps the ones its splitting falls back on (literal-only tokens at the previous offset, 1..16 and extended; every match length with no literals; extended literals with a new offset's 4-byte match) and, for each chunk, gives the codes its sequences ask for least to the pairs they ask for most, while each replacement saves more token bytes than its 3 (`UpdateTable4`). At levels 0-3 the update is made from the chunk's first 8192 sequences, each counted as 16 and with no more replacements than those sequences leave room for, and the rest of the chunk is written as it is found (a chunk that ends within those 8192, at the block's end, is counted as it is, as at levels 4-10); at levels 4-10 from all of the chunk's sequences.
 
 **The built-in table** (code: literals, match, offset), generated by `tools/sylz4_table.py` from blocks of Silesia and the mixed corpus at every level:
 
@@ -157,9 +172,11 @@ Any other value is malformed. A chunk without a table uses the built-in one, `SY
 252 (ext,0,prev)  253 (ext,4,new)  254 (0,ext,new)  255 (0,ext,prev)
 ```
 
-**Limits, for a decoder**: a token table entry's fields as above; distances 1..65536; `tokLen` and each chunk's `n` under 2^30; the same Huffman chunk limits as v3. Every loop is bounded by a count known before it starts.
+**The literal chunks of v5** are v3's (65536 literals each, the last one 1..65536; the lengths, the canonical codes and the bit order as in v3), except that a Huffman chunk has **eight streams** and deals its `c` symbols out to them in turn: symbol `j` (0-based) is in stream `j mod 8`, which therefore holds `ceil((c - k) / 8)` symbols for stream `k` = 0..7, in order. Its mode byte is `0x03`; modes 1 and 2 are not allowed in v5 (and mode 3 not in v3). `size1 .. size8` are the streams' byte lengths, the chunk is exactly `1 + 128 + 16 + size1 + .. + size8` bytes, each stream must end inside its own bytes, and `c >= 256`, as in v3. Why eight: a decoder's chain from one symbol of a stream to the next (a table load, a shift) takes about 7 cycles, so with four streams it cannot go below 1.75 cycles a literal; with eight a prototype took 1.39 against 1.93 (Silesia's literals), syc's v5 decoder 6-8% fewer cycles per byte at -ec 0 and 1, and dealing the symbols out in turn lets a decoder write each round of eight symbols to consecutive bytes. (syc's v5 parses at v3's levels with v4's parsers.)
 
-**Damaged data**: reject a chunk header or table that does not fit `tokLen`, a set bit 30 in a chunk header, a malformed table entry, an odd `offLen`, lengths past the block, an extension that runs past its chunk, a sequence that needs offset bytes the stream no longer has, a literal run past the literals or the output, a match before the output's start or past its end, offsets left over, tail literals that do not fill the block exactly.
+**Limits, for a decoder**: a token table entry's fields as above; distances 1..65536; `tokLen` under 2^29 (2^14 with bit 29 set), each chunk's `n` under 2^30, `offCount` under 2^32; the same Huffman chunk limits as v3 (mode 3: eight 16-bit stream sizes). Every loop is bounded by a count known before it starts.
+
+**Damaged data**: reject a chunk header or update that does not fit `tokLen`, a malformed table entry, an offset count of more than 5 bytes or over 32 bits, offsets past the block, a literal chunk of a mode other than 0 and 3, lengths past the block, an extension that runs past its chunk, a sequence that needs offset bytes the stream no longer has, a literal run past the literals or the output, a match before the output's start or past its end, offsets left over, tail literals that do not fill the block exactly.
 
 **Reference**: `tools/sylz_ref.py` decodes v4 and v5 from this description; `tests/sylzvectors.pas` writes vectors for them too (directories `sylz4` and `sylz5`).
 

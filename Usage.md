@@ -31,7 +31,7 @@ Each command also answers to its word: `syc add`, `extract`, `list`, `info`, `te
 - **`-ec`** (extra compression): literals are Huffman-coded (sylz format v3).
   - Smaller output, about 2/3 of the decoding speed.
   - Levels 0..10: 0–8 parse as v2's levels 2–10, while 9 and 10 price each literal by its code.
-- **`-F N`, `--format N`** (since 0.6.0, experimental): the sylz block format. 2 is the default (3 with `-ec`); 4 (5 with `-ec`) is smaller at every level (about a point), not faster yet, and **not frozen yet**: until it is, read such files with the syc version that wrote them. See [sylz format](sylz-format).
+- **`-F N`, `--format N`** (since 0.6.0, experimental): the sylz block format. 2 is the default (3 with `-ec`); 4 (5 with `-ec`) is smaller at every level (about a point) and faster to compress and to decompress, but **not frozen yet**: until it is, read such files with the syc version that wrote them. See [sylz format](sylz-format).
 - **`-t N`:** N threads, default 1. The output is the same bytes whatever N.
 - **`-q` / `-v`:** only errors / more detail (`a` and `x` name each entry).
 - **`--progress` / `--no-progress`:** a progress bar on stderr (percent, bytes, speed, time left). By default it appears when stderr is a terminal.

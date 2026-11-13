@@ -2,7 +2,8 @@
 
 | line | language | where | state |
 |---|---|---|---|
-| **v0.6.x** | Free Pascal | repository root | current: sylz formats v4 and v5 (provisional), commands for developing and reporting |
+| **v0.7.x** | Free Pascal | repository root | current: sylz formats v4 and v5 (provisional) better than v2 and v3 in ratio and speed; 32-bit decoder fixes |
+| v0.6.x | Free Pascal | repository root | sylz formats v4 and v5 (first, provisional), commands for developing and reporting; last release v0.6.0 |
 | v0.5.x | Free Pascal | repository root | encryption (provisional formats), Linux x86 and macOS arm64; last release v0.5.4 |
 | v0.4.x | Free Pascal | repository root | archive and stream formats frozen; last release v0.4.2 |
 | v0.3.x | Free Pascal | repository root | the real command line, the archiver (from v0.3.1); last release v0.3.4 |

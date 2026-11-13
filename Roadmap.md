@@ -4,7 +4,7 @@ Rough order; nothing here is a promise.
 
 ## sylz
 
-- **Formats v4 and v5** (v0.6.0, provisional): three streams, the previous offset again, split sequences, a token table per chunk. Smaller than v2 and v3 at every level (about a point). To do before freezing them: speed. Compression at levels 0–3 is 11–19% slower than v2's (the second pass that writes the tokens and builds each chunk's table), decoding is within a few percent of v2's either way, and v5 decodes up to 14% slower than v3. Then the zpaq-std codecs for them.
+- **Formats v4 and v5** (v0.6.0, reworked in v0.7.0; provisional): smaller than v2 and v3 and faster to compress and to decompress at every level 0-10 on silesia.tar and the mixed corpus (README tables). Before freezing them: more margin on the C path at levels 0-1 (2% on silesia.tar), single small pieces that come out a few bytes bigger than v2, real-Windows and arm64-hardware timings, then the zpaq-std codecs for them.
 - Entropy-coding tokens too (v5: its tokens are a byte stream of their own now), and a faster literal decoder (zxc's PivCo-Huffman layout decodes with SIMD).
 - A "heavy" variant with a larger window for the high levels.
 
