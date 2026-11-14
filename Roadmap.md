@@ -4,7 +4,7 @@ Rough order; nothing here is a promise.
 
 ## sylz
 
-- **Formats v4 and v5** (v0.6.0, reworked in v0.7.0; provisional): smaller than v2 and v3 and faster to compress and to decompress at every level 0-10 on silesia.tar and the mixed corpus (README tables). Before freezing them: more margin on the C path at levels 0-1 (2% on silesia.tar), single small pieces that come out a few bytes bigger than v2, real-Windows and arm64-hardware timings, then the zpaq-std codecs for them.
+- **Formats v4 and v5**: frozen at v0.8.0, faster than v2 and v3 at every level on x86-64 and arm64 (GitHub's machines). Next: making v4 the default (when older readers matter less), single small inputs at -ec 9-10 (a few 1 MiB pieces of text come out ~0.1% over v3), and the encoders' speed further.
 - Entropy-coding tokens too (v5: its tokens are a byte stream of their own now), and a faster literal decoder (zxc's PivCo-Huffman layout decodes with SIMD).
 - A "heavy" variant with a larger window for the high levels.
 

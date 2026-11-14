@@ -18,7 +18,7 @@ commit   := "SYCE"  vstart:u64  istart:u64  crc32:u32                           
 ```
 
 - **header**: `6 ≤ cdcMinLog < cdcAvgLog < cdcMaxLog ≤ 24` (syc writes 14, 16, 19).
-- **vhead**: `vnum` is the version's number, 1 for the first and one more for each; `time` is when it was written, in seconds since 1970 UTC (information only); `codec` says what the version's blocks and index are: **1 = sylz**, blocks of format v2 or v3 (a reader refuses a codec it does not know); `reserved` is zero. **2 = sylz with blocks of formats v2 to v5** (syc 0.6.0, `--format 4`) is an addition outside the frozen format: v4 and v5 are provisional, so such a version is only sure to be read by the syc that wrote it, and versions before 0.6.0 refuse it by name. An archive may hold versions of either codec.
+- **vhead**: `vnum` is the version's number, 1 for the first and one more for each; `time` is when it was written, in seconds since 1970 UTC (information only); `codec` says what the version's blocks and index are: **1 = sylz**, blocks of format v2 or v3 (a reader refuses a codec it does not know); `reserved` is zero. **2 = sylz with blocks of formats v2 to v5** (syc 0.7.0, `--format 4`; frozen with formats v4 and v5 at v0.8.0) is an addition to format 2, read by syc 0.7.0 and later; versions before 0.6.0 refuse it by name, and 0.6.0's earlier provisional layout under the same number is not read. An archive may hold versions of either codec.
 
 ## Blocks
 

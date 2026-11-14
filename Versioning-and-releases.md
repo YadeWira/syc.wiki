@@ -2,7 +2,8 @@
 
 | line | language | where | state |
 |---|---|---|---|
-| **v0.7.x** | Free Pascal | repository root | current: sylz formats v4 and v5 (provisional) better than v2 and v3 in ratio and speed; 32-bit decoder fixes |
+| **v0.8.x** | Free Pascal | repository root | current: sylz formats v4 and v5 frozen; zpaq-std codecs sylz4 and sylz5 |
+| v0.7.x | Free Pascal | repository root | sylz formats v4 and v5 (provisional) better than v2 and v3; 32-bit decoder fixes; last release v0.7.0 |
 | v0.6.x | Free Pascal | repository root | sylz formats v4 and v5 (first, provisional), commands for developing and reporting; last release v0.6.0 |
 | v0.5.x | Free Pascal | repository root | encryption (provisional formats), Linux x86 and macOS arm64; last release v0.5.4 |
 | v0.4.x | Free Pascal | repository root | archive and stream formats frozen; last release v0.4.2 |
@@ -15,5 +16,5 @@
 - The v0.1.x releases carry Linux x86-64 and Windows x86-64 binaries; v0.1.29 adds a Windows 7 32-bit build.
 - From v0.2.1 the releases carry Linux x86-64 and arm64, Windows x86-64 and 32-bit binaries; from v0.2.2 also the zpaq-std plugin for the same four. From v0.5.2 also Linux x86 (32-bit) and macOS arm64 (built by CI) binaries of the CLI and the benchmark.
 - Since v0.5.1 every target writes the same bytes; since v0.5.2 CI checks it on every push.
-- **sylz block formats are frozen per tag** once anything outside syc depends on them: format v2 at v0.2.2 (zpaq-std's `-ma:sylz`). A change after that is a new format version, never an edit of a frozen one. Format v3 (`-ec`) was frozen at v0.2.14 (zpaq-std's `-ma:sylzec`). Formats v4 and v5 (v0.6.0, `--format 4`) are provisional: they may change between pre-releases, only syc writes them, and until they are frozen a file in them is only sure to be read by the version that wrote it. In streams and archives they are codec 2, which older versions refuse by name.
+- **sylz block formats are frozen per tag** once anything outside syc depends on them: format v2 at v0.2.2 (zpaq-std's `-ma:sylz`); v3 at v0.2.14; v4 and v5 at v0.8.0. A change after that is a new format version, never an edit of a frozen one. Format v3 (`-ec`) was frozen at v0.2.14 (zpaq-std's `-ma:sylzec`). Formats v4 and v5 (`--format 4`) were provisional in v0.6.0-0.7.0 and are frozen at v0.8.0 in 0.7.0's layout (0.6.0's earlier layout is not read). In streams and archives they are codec 2, which versions before 0.6.0 refuse by name.
 - Compressor output is not frozen: a level may write different (equally valid) bytes in a later version, as levels 0–2 did in v0.2.5 and 2–3 in v0.2.6.

@@ -64,9 +64,9 @@ A decoder (what `HufDecodeChunk` in `src/sylzhuf.pas` does): build a 2^11-entry 
 
 **Stability**: frozen at tag v0.2.14. From then on any change is a new format (a new codec name in zpaq-std). Mode 1 stays readable.
 
-## Formats v4 and v5 (provisional, syc 0.6.0; this layout since 0.7.0)
+## Formats v4 and v5 (frozen at v0.8.0)
 
-**Not frozen: until they are, only the syc version that wrote a block is sure to read it.** syc writes them with `--format 4` (v4) and `--format 4 -ec` or `--format 5` (v5); in `.syc` archives and `.sylz` streams they are codec 2. v5 is to v4 what v3 is to v2: the same block with the literals in Huffman chunks (with eight streams).
+**Frozen at tag v0.8.0** (the layout syc 0.7.0 wrote; syc 0.6.0 wrote an earlier, different layout, which is not read). From then on any change is a new format, and these stay as described here. syc writes them with `--format 4` (v4) and `--format 4 -ec` or `--format 5` (v5); in `.syc` archives and `.sylz` streams they are codec 2; zpaq-std's plugin codecs `sylz4` and `sylz5`. v5 is to v4 what v3 is to v2: the same block with the literals in Huffman chunks (with eight streams).
 
 What changes from v2, and why:
 
@@ -77,7 +77,7 @@ What changes from v2, and why:
 - **Small headers**: a block of one small chunk has that chunk's header and the offsets' count in its own 4-byte header, and the offsets' count is otherwise 1 to 5 bytes, so a 4 KiB block pays no more header than in v2.
 - **Eight Huffman streams** in v5's literal chunks, so that a decoder is not bound by one stream's chain from symbol to symbol.
 
-Where it stands (syc 0.7.0, 2026-11-13; one block of each corpus, one core, user-space cycles from `perf stat`; tables: [[Benchmarks]] and the README): at every level 0-10 v4 is smaller than v2 and v5 smaller than v3, on silesia.tar, on the mixed corpus and on every file of Silesia; v4 decodes in 11-26% fewer cycles than v2 on silesia.tar (5-14% on the mixed corpus), v5 in 18-28% fewer than v3 (21-27%); and both compress in fewer: v4 5-18% fewer than v2 on silesia.tar (8-39% on the mixed corpus), v5 5-36% fewer than v3 (7-38%). In syc 0.6.0 (an earlier layout, which 0.7.0 does not read) v4 compressed 11-19% slower than v2 at levels 0-3 and v5 decoded up to 14% slower than v3.
+Where it stands (syc 0.7.0, 2026-11-13; arm64 measured on GitHub's machines for 0.8.0, see [[Benchmarks]]; one block of each corpus, one core, user-space cycles from `perf stat`; tables: [[Benchmarks]] and the README): at every level 0-10 v4 is smaller than v2 and v5 smaller than v3, on silesia.tar, on the mixed corpus and on every file of Silesia; v4 decodes in 11-26% fewer cycles than v2 on silesia.tar (5-14% on the mixed corpus), v5 in 18-28% fewer than v3 (21-27%); and both compress in fewer: v4 5-18% fewer than v2 on silesia.tar (8-39% on the mixed corpus), v5 5-36% fewer than v3 (7-38%). In syc 0.6.0 (an earlier layout, which 0.7.0 does not read) v4 compressed 11-19% slower than v2 at levels 0-3 and v5 decoded up to 14% slower than v3.
 
 syc's encoder (an encoder's choices, not the format's): at levels 0-3 a chunk's first 8192 sequences are recorded, the table's update made from them, and the rest of the chunk's tokens written as the sequences are found, up to 131072 token bytes; at levels 4-10 each chunk's update comes from all of its 131072 sequences. A block that would come out bigger than its input is written with no tokens.
 
