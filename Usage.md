@@ -48,6 +48,7 @@ syc a backup.syc docs/ photos/       # later: a new version with what changed
 syc l backup.syc                     # what is in it (the last version)
 syc l -l backup.syc docs/            # with permissions, size, date; only under docs/
 syc l --all backup.syc docs/a.txt    # every version of a path
+syc l --null backup.syc | xargs -0 ...   # for scripts: entries end with NUL
 syc i backup.syc                     # one line per version
 syc t -t 4 backup.syc                # check everything
 syc x backup.syc -o restore/         # extract everything under restore/
@@ -191,6 +192,34 @@ syc i -v file.sylz                  # a stream's header and every block
 | 2 | usage: unknown option, bad value, missing operand |
 | 3 | corrupt data: a checksum, a hash or the structure is wrong |
 | 4 | I/O error or out of memory |
+
+## What stays the same (for scripts)
+
+From v1.0.0, every 1.x release keeps the following. syc keeps it already from v0.10.0. File formats have their own promise in [Versioning and releases](Versioning-and-releases#compatibility).
+
+- **Commands:** `a` (`add`), `x` (`extract`), `l` (`list`), `c` (`compress`), `d` (`decompress`), `t` (`test`), `i` (`info`), `k` (`key`), `b` (`bench`), `s` (`selftest`), `r` (`report`), `h` (help). They are not renamed or removed, and do not change meaning.
+- **Options:** every option that `syc h CMD` lists keeps its name and its meaning. New options may come. An option could become deprecated (still accepted, with a warning) but is not removed before 2.0.
+- **Exit status:** the table above, 0 to 4.
+- **Environment:** `SYC_PASSWORD`, `SYC_NEW_PASSWORD`, `SYC_PATHS` and `NO_COLOR`. The `SYLZ_*` variables are for development and may change.
+- **Output that scripts read:**
+  - the data on stdout (`c -O`, `d -O`, `x -O`, an archive written to `-`);
+  - `syc l` into a pipe or a file: one entry per line, as the archive stores it (`/` between names, no leading `/`):
+    - a file: its path;
+    - a directory: its path and a final `/`;
+    - a symbolic link: `PATH -> TARGET`;
+  - `--null`: the same entries, each ending with a NUL byte instead of a newline (no colours);
+  - `-l`: each line is `MODE SIZE DATE TIME PATH`, separated by spaces:
+    - `MODE` is 10 characters: the type (`-`, `d`, `l`), then permissions as `ls -l` shows them for files from Unix, or `RHSA` (read-only, hidden, system, archive, `-` when not set) and five spaces for files from Windows;
+    - `SIZE` is in bytes, right-aligned;
+    - `DATE TIME` is `YYYY-MM-DD HH:MM` in local time;
+  - `--all`: each line starts with the version's number, and deletions end with `  (deleted)`.
+- **May change in a minor release** (always said in its release notes):
+  - the defaults: level, block size, sylz format, threads, `--kdf-mem`, `--kdf-mem-max`;
+  - everything meant for people:
+    - what `syc l` prints on a terminal (colours, rounded sizes, the total line);
+    - the output of `i`, `b`, `s` and `r`;
+    - progress bars, messages and their wording on stderr;
+    - what `--stats` and `--debug` show.
 
 ## Windows notes
 
