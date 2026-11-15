@@ -13,7 +13,7 @@ Done: decoder profiled and tuned (format v2's token table, assembler fast loop);
 ## Beyond sylz
 
 - Codecs further along the curve: LZ + entropy coding (zstd / lz6 class), high ratio (LZMA class).
-- **Encryption (v0.5.0)**: archives and streams with a password: Argon2id, XChaCha20-Poly1305, keyed fragment ids and cutter; both checked against the RFCs and libsodium / OpenSSL; format provisional until reviewed. Next: `syc k` to change the password (the two key slots are there).
+- **Encryption (v0.5.0)**: archives and streams with a password: Argon2id, XChaCha20-Poly1305, keyed fragment ids and cutter; both checked against the RFCs and libsodium / OpenSSL; `syc k` changes the password (v0.5.3). Reviewed before v0.10.0, which froze the formats as archive format 4 and stream version 6 (the readable index authenticated, versions chained, a key check, a keyed cutter table from BLAKE2s).
 - **Formats frozen at v0.4.0**: the archive (format 2, with a codec byte per version) and the stream (version 4), with a reference reader and test vectors.
 - **The command line and archiver, in stages** (format: [syc archive format](syc-archive-format)):
   1. Options GNU-style, stdin/stdout, `t`, exit codes — **done in v0.3.0**.
