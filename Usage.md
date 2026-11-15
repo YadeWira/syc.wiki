@@ -86,6 +86,7 @@ ssh host 'cat docs.syc' | syc x -       # an archive from stdin
 - **Integrity:** each fragment is checked against its BLAKE2s-256 as it is extracted. Damage stops with exit 3, and no partial file is left.
 - **Metadata restored:** mtime (to the nanosecond on Linux), permissions (`--no-perms` skips them), symlinks, empty directories, and Windows attributes. The owner is restored only when running as root (`--no-owner` skips it).
 - **Symlinks:** syc never writes through a symlink. The archive's symlinks are made after every file, and a directory on the way that is already a symlink makes syc skip the entry.
+- **Names Windows cannot take as they are** (only on Windows): a name with `\ : * ? " < > |` or a control character, ending with a dot or a space, or a device name (`CON`, `NUL`, `COM1`, `nul.txt`...) is skipped with a warning (exit 1). Linux allows such names; on Windows `..\x`, `C:\x` or `a:b` would otherwise land outside the destination or in a data stream.
 
 ### stdin and stdout
 
@@ -203,7 +204,7 @@ From v1.0.0, every 1.x release keeps the following. syc keeps it already from v0
 - **Environment:** `SYC_PASSWORD`, `SYC_NEW_PASSWORD`, `SYC_PATHS` and `NO_COLOR`. The `SYLZ_*` variables are for development and may change.
 - **Output that scripts read:**
   - the data on stdout (`c -O`, `d -O`, `x -O`, an archive written to `-`);
-  - `syc l` into a pipe or a file: one entry per line, as the archive stores it (`/` between names, no leading `/`):
+  - `syc l` into a pipe or a file: one entry per line in UTF-8, as the archive stores it (`/` between names, no leading `/`; on Windows lines end with CR LF):
     - a file: its path;
     - a directory: its path and a final `/`;
     - a symbolic link: `PATH -> TARGET`;
@@ -223,7 +224,9 @@ From v1.0.0, every 1.x release keeps the following. syc keeps it already from v0
 
 ## Windows notes
 
-- **Names:** Unicode names work. The archive stores paths as UTF-8.
+- **Names:** Unicode names work. The archive stores paths as UTF-8, and what syc writes to stdout and stderr is UTF-8, into a pipe or a file too.
+- **Long paths:** paths longer than 260 characters are read and extracted (with the `\\?\` prefix), without the `LongPathsEnabled` setting.
+- **Names from Unix that Windows cannot take** are skipped when extracting: see [syc x](#syc-x).
 - **Attributes:** read-only, hidden, system and archive are kept.
 - **Symlinks:** file and directory symlinks are stored and recreated. Making one needs developer mode or administrator rights; without them syc warns and exits with 1. Junctions are skipped.
 - **Archives from Unix:** extract with times and symlinks. Unix permissions become read-only when nobody may write.
