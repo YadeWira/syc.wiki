@@ -83,7 +83,7 @@ attrKind  := 0 none   1 Unix st_mode (permission bits, 12 bits)  + uid/gid follo
 
 `vstart` is the offset of the version's `vhead`, `istart` that of its `index`; `crc32` covers the 20 bytes before it. A version counts only once its commit is complete and valid: the first version's `vstart` is 8 and each next one starts right after the commit before it; the index record ends where the commit starts.
 
-- **Paths** are UTF-8 on every system (on Windows syc converts from and to UTF-16).
+- **Paths** are UTF-8 on every system (on Windows syc converts from and to UTF-16). On Linux and macOS a name is stored as the bytes the system gives, which are UTF-8 in practice but need not be (a name written in Latin-1, say): syc keeps them as they are, both ways, and a reader must accept them (the reference reader keeps them with Python's `surrogateescape`). Every syc version has done so.
 - **Opening a file** (`a`, `x`, `l`, `t`, `i`): read the commit at the end; its `vstart` − 24 is the previous version's commit, down to `vstart = 8`. Every index is read through `istart`: no data is read to list or plan an extraction.
 - **If the end is not a valid commit** (power cut, full disk during `a`): scan forward from offset 8, version by version (block headers carry their lengths), to the last valid commit. `l`/`x`/`t` warn and use the versions up to it; the next `a` truncates the archive there and appends.
 - **A non-seekable input** (`l -`, `i -`, `t -`, `x -`): syc copies it to a temporary file and reads that. The index of each version comes after its data, and only the index says where each fragment is in a block, so a single forward pass could check the blocks' CRCs but neither the fragments' hashes nor which file a fragment belongs to.
