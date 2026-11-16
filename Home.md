@@ -19,6 +19,7 @@ A streaming archiver and compressor with its own LZ codecs, written from scratch
 
 - [[sylz format]] — the block format, and why it is shaped that way
 - [[Benchmarks]] — numbers against lz4, lz4hc, misa77, lizard, zxc, zstd, and how they are taken
+- [[Memory and speed]] — what each level costs on one core: speed and peak memory, 64- and 32-bit, Windows, arm64; threads and block size
 - [[Building]] — Free Pascal build, every platform, cross-compiling, tests, CI
 - [[zpaq-std plugin]] — sylz as `-ma:sylz` and `-ma:sylzec` in zpaq-std
 - [[Free Pascal codegen notes]] — what makes FPC code fast or slow, measured

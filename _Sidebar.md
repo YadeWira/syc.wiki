@@ -7,6 +7,7 @@
 - [[syc stream format]]
 - [[syc encryption]]
 - [[Benchmarks]]
+- [[Memory and speed]]
 - [[Building]]
 - [[zpaq-std plugin]]
 - [[Free Pascal codegen notes]]
