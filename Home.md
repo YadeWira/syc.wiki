@@ -2,7 +2,7 @@
 
 A streaming archiver and compressor with its own LZ codecs, written from scratch in Free Pascal, with C and assembler for the hottest loops. Tuned for modest hardware.
 
-**v0.8.x, pre-release.** Every release stays a pre-release until v1.0.0. Frozen formats never change; the others can change between versions.
+**v1.0.0, stable.** Through 1.x the commands, their options, the exit status, the output scripts read and every format stay as they are ([[Usage]]: what stays the same); frozen formats never change.
 
 ## Where things stand
 
