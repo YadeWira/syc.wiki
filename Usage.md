@@ -65,32 +65,34 @@ ssh host 'cat docs.syc' | syc x -       # an archive from stdin
 - **Paths:** each PATH is added recursively. Paths are stored as given, relative.
   - A leading `/` or drive letter is dropped.
   - A path with `..` is refused; use `-C DIR` to start from another directory.
-- **A new archive** is written to `ARCHIVE.syc-partial` and renamed when complete.
+- **A new archive** is written to `ARCHIVE.syc-partial` and renamed when complete. The temporary file is created new (never through a symlink or over a file already there: then `ARCHIVE.1.syc-partial`, and so on), and Ctrl-C, `kill` or a closed terminal delete it.
 - **An existing archive gets a new version** with what changed since its last version:
   - An entry whose type, size, mtime, attributes, owner and link target are unchanged is not read again. As in zpaq, a change that keeps size and mtime is not seen.
   - A path that was under one of the PATHs and is gone is marked deleted in the new version; older versions keep it. `--no-delete` keeps it in the new version too.
-  - Paths that are excluded or could not be read are never marked deleted.
+  - Paths that are excluded or could not be read are never marked deleted. A PATH given that does not exist any more is not marked deleted either (it warns, exit 1): `syc a` marks deletions under the PATHs it can read.
   - If nothing changed, no version is written.
+- **Files that cannot be read:** one that does not open or fails at its first read (no permission, a special file) is skipped with a warning (exit 1). A read that fails halfway through a file stops `syc a` with exit 4 and leaves the archive as it was, rather than storing the file cut short.
+- **One `syc a` at a time:** appending locks the archive (Linux and Windows); a second `syc a` on it exits with 4 (“another syc is adding to it”). On macOS there is no lock: do not run two at once.
 - **Deduplication:** files are cut into content-defined fragments (16 KiB / 64 KiB / 512 KiB) identified by BLAKE2s-256. A fragment already in the archive, from any version or file, is not stored again. `--no-dedup` turns this off for one version.
 - **Blocks:** new fragments are packed in solid blocks (`-b MIB`, default 16) compressed at the level given.
 - **Exclusions:** `-X PATTERN` skips matches, and the option can be repeated.
   - `*` and `?` match within a name, `**` across directories.
-  - A pattern without `/` matches names; with `/`, whole paths.
+  - A pattern without `/` matches names; with `/`, whole paths, written as the archive stores them: `./a/b/`, `/a/b` and `a/b` are the same pattern.
 - **Interrupted `syc a`:** a power cut or a full disk leaves bytes after the last complete version. Readers ignore them with a warning (exit 1), and the next `syc a` cuts them. Old versions are never rewritten.
 
 ### syc x
 
-- **What is extracted:** everything, or what the FILTERs select. A filter is a path, a directory (with everything under it), or a pattern as in `-X`. `-X` excludes.
+- **What is extracted:** everything, or what the FILTERs select. A filter is a path, a directory (with everything under it), or a pattern as in `-X`; `.` is everything, and a filter with `..` is refused (exit 2). `-X` excludes.
 - **Destination:** `-o DIR`, by default the current directory.
-- **An existing file is left in place** with a warning (exit 1). `-f` replaces it, and `--skip` leaves it silently.
+- **An existing file is left in place** with a warning (exit 1): the first five are named, then how many more (`-v` names them all). `-f` replaces it, and `--skip` leaves it silently. On a file system that ignores case, two names of the archive that differ only in case are one file: the second is skipped, as existing.
 - **Integrity:** each fragment is checked against its BLAKE2s-256 as it is extracted. Damage stops with exit 3, and no partial file is left.
 - **Metadata restored:** mtime (to the nanosecond on Linux), permissions (`--no-perms` skips them), symlinks, empty directories, and Windows attributes. The owner is restored only when running as root (`--no-owner` skips it).
-- **Symlinks:** syc never writes through a symlink. The archive's symlinks are made after every file, and a directory on the way that is already a symlink makes syc skip the entry.
+- **Symlinks:** syc never writes through a symlink. The archive's symlinks are made after every file; a directory on the way that is already a symlink makes syc skip the entry, and so does a directory entry where a symlink is (its permissions would land on the link's target). Each file is written to a temporary name created new, then renamed.
 - **Names Windows cannot take as they are** (only on Windows): a name with `\ : * ? " < > |` or a control character, ending with a dot or a space, or a device name (`CON`, `NUL`, `COM1`, `nul.txt`...) is skipped with a warning (exit 1). Linux allows such names; on Windows `..\x`, `C:\x` or `a:b` would otherwise land outside the destination or in a data stream.
 
 ### stdin and stdout
 
-- **Reading from stdin:** `x -`, `l -`, `i -` and `t -` read an archive through a temporary copy, because the index of each version comes after its data.
+- **Reading from stdin:** `x -`, `l -`, `i -` and `t -` read an archive through a temporary copy, because the index of each version comes after its data. `syc i` reads a `.sylz` stream from a file only.
 - **Writing to stdout:** `a -` writes a new archive; appending needs a file.
 
 ## Encryption (-p)
@@ -118,7 +120,9 @@ SYC_PASSWORD=... syc d secret.bin.sylz
   4. else the terminal.
 
   Reading never needs `-p`. With no password and no terminal, syc exits with 2.
-- **A password for a file that is not encrypted** (`-p`, `--password-file`) is refused (exit 2), so a plain file put in place of an encrypted one is not taken for it; with only `SYC_PASSWORD` set, reading warns and adding a version is refused.
+- **A password for a file that is not encrypted** (`-p`, `--password-file`) is refused (exit 2), so a plain file put in place of an encrypted one is not taken for it; with several FILEs, the others are still done. With only `SYC_PASSWORD` set, reading warns and adding a version is refused.
+- **`--password` takes no value:** it says “encrypt” (and asks for the password). `--password SECRET out.syc` would make an archive named `SECRET`: give a value as `--password=SECRET` or `-pSECRET`.
+- **`--kdf-mem` over 1024 MiB:** readers refuse such a key unless given `--kdf-mem-max` as large; syc warns when it creates one.
 - **Memory:** a file whose key needs more than 1024 MiB is refused (exit 4) unless `--kdf-mem-max MIB` allows it: a damaged or hostile file could otherwise ask for 4 GiB.
 - **Adding a version** to an encrypted archive needs its password and keeps its mode. A plain archive cannot get a password added to it.
 - **Changing the password: `syc k`** (below).
@@ -151,9 +155,13 @@ syc d -O dir.tar.sylz | tar x
 syc c a b c                      # several files, each to its own .sylz
 ```
 
-- **Existing output:** an existing output is skipped with a warning; `-f` overwrites it.
+- **Existing output:** an existing output is skipped with a warning; `-f` overwrites it. An output that is a directory is skipped before any work.
+- **Permissions:** the output gets the input's permissions, as with gzip (a private file stays private).
+- **Partial output:** the output is written to `OUTPUT.syc-partial` (created new, never through a symlink) and renamed when complete; an error, Ctrl-C or `kill` deletes it.
+- **One stream to stdout:** `syc c -O` takes one input (two streams one after the other are not a stream: `syc d` refuses what follows the first one's end). `syc d -O a.sylz b.sylz` writes both, one after the other.
+- **Read errors** (a bad disk, a directory given as input) are I/O errors, exit 4: the input is never taken as ending early.
 - **Terminals:** `c` does not write compressed data to a terminal unless `-f` is given, and no command reads its input from a terminal.
-- **Blocks:** `-b MIB` sets the block size (default 4); each block carries a CRC-32.
+- **Blocks:** `-b MIB` sets the block size (default 4); each block carries a CRC-32 (encrypted: an authentication tag instead, and the CRC field is 0).
 
 ### Bare sylz blocks: --raw
 
@@ -173,7 +181,7 @@ syc t --raw --size 123456 data.bin.sylzraw
 ## For bug reports and development: syc r, s, b
 
 - **`syc r`** prints what a bug report needs: the syc version and commit, the compiler and target, which code paths were built and which this CPU uses, the system, CPU and memory, the `SYC_*` variables that are set (names only, never their values) and the self-test's result. Paste it into the issue: <https://github.com/YadeWira/syc/issues>.
-- **`syc s`** runs the self-test on its own: the codec at every level and format through each code path (they must write the same bytes), damaged blocks (they must be refused), the checksums, hashes and ciphers against known answers, and a stream and an archive written, checked and read back. A few seconds; exit 0, or 4 with the failed checks named.
+- **`syc s`** runs the self-test on its own: the codec at every level and format through each code path (they must write the same bytes), damaged blocks (they must be refused), the checksums, hashes and ciphers against known answers, and a stream and an archive written, checked and read back. About ten seconds on a 2016 server core; exit 0, or 4 with the failed checks named.
 - **`syc b FILE...`** benchmarks the codec on each file, in memory, one thread: compressed size, ratio, compression and decompression speed per level, with the round trip checked.
 
 ```sh
@@ -213,13 +221,15 @@ From v1.0.0, every 1.x release keeps the following. syc keeps it already from v0
     - `MODE` is 10 characters: the type (`-`, `d`, `l`), then permissions as `ls -l` shows them for files from Unix, or `RHSA` (read-only, hidden, system, archive, `-` when not set) and five spaces for files from Windows;
     - `SIZE` is in bytes, right-aligned;
     - `DATE TIME` is `YYYY-MM-DD HH:MM` in local time;
-  - `--all`: each line starts with the version's number, and deletions end with `  (deleted)`.
+  - `--all`: each line starts with the version's number, and deletions end with `  (deleted)` (with `-l` too, a deletion has no MODE, SIZE or DATE: `NUMBER  PATH  (deleted)`).
+  - a name can hold ` -> `, so a symlink's line (`PATH -> TARGET`) cannot always be split back, with `--null` too: to tell links from files, use `-l` (MODE starts with `l`).
+- **Exit status 4 when stdout cannot be written** (a full disk), for every command.
 - **May change in a minor release** (always said in its release notes):
   - the defaults: level, block size, sylz format, threads, `--kdf-mem`, `--kdf-mem-max`;
   - everything meant for people:
-    - what `syc l` prints on a terminal (colours, rounded sizes, the total line);
+    - what `syc l` prints on a terminal (colours, rounded sizes, the total line, and names with control characters or bytes that are not UTF-8 shown as `\xNN`);
     - the output of `i`, `b`, `s` and `r`;
-    - progress bars, messages and their wording on stderr;
+    - progress bars, messages and their wording on stderr (on a terminal that shows Unicode: `✓`, `⚠`, `✗`, `→`, `·` and a `━` bar; elsewhere, and into pipes and files, ASCII);
     - what `--stats` and `--debug` show.
 
 ## Windows notes
