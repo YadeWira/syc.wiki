@@ -2,7 +2,7 @@
 
 | line | language | where | state |
 |---|---|---|---|
-| **v1.x** | Free Pascal | repository root | current: the first stable line (1.0.0, 2026-11-17); the command line, the output scripts read and the formats stay through 1.x |
+| **v1.x** | Free Pascal | repository root | current: the first stable line (1.0.0, 2026-11-17); last release v1.0.1, which fixes archives made with `-t 2` and up; the command line, the output scripts read and the formats stay through 1.x |
 | v0.10.x | Free Pascal | repository root | encrypted formats frozen (archive format 4, stream version 6); last release v0.10.3 |
 | v0.9.x | Free Pascal | repository root | sylz format v4 (v5 with `-ec`) the default; last release v0.9.0 |
 | v0.8.x | Free Pascal | repository root | sylz formats v4 and v5 frozen; zpaq-std codecs sylz4 and sylz5; last release v0.8.0 |
