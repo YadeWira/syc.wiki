@@ -13,41 +13,43 @@ taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar
 SYLZ_NOASM=1 taskset -c 9 out/sylzbench -l 1,9 -t 3 silesia.tar   # Pascal paths only
 ```
 
-## Every level, v1.1.0 (2026-12-24, turbo off, one session)
+## Every level, v1.1.0 (2026-12-24, turbo off)
 
-silesia.tar, one block, one core, Xeon E5-2697A v4 at 2.6 GHz with **turbo off** (every earlier section of this page had it on: do not compare speeds across them). The whole session ran twice at once, on CPU 8 and on CPU 27 (one on each processor, with its own cache and memory), four rounds each of all but the slow levels (sylz 9, 10 and `--window`, misa77 -3 and -4, zxc -6 and -7, lizard -19, lz4hc -12: one run on each); the best is given. The two differ by at most 5%, most by under 2%; `--window`'s compression speeds, by up to 9%. Load 10 to 33 (64 threads). sylz with `syc b`, the others with lzbench 2.4.1 (GCC 14.2).
+silesia.tar, one block, one core, Xeon E5-2697A v4 at 2.6 GHz with **turbo off** (every earlier section of this page had it on: do not compare speeds across them). Everything ran on CPU 8 and on CPU 27 at once (one on each processor, with its own cache and memory); the best is given. sylz with `syc b`: four rounds, one for levels 9 and 10 and `--window`. The others, in their latest releases, a few hours later with lzbench (commit 3f5d51f, with lz4 1.11.1 instead of its 1.11.0; GCC 14.2): three rounds, one to three for the slow levels (misa77 -5, -6 and misa77ec, zxc -6 and -7, lizard -19, lz4hc -12). sylz -1, -4 and -ec -1, measured again in that session, came within 5% to compress and 1% to decompress. The two processors differ by at most 6%, most by under 2%; `--window`'s compression speeds, by up to 9%. Load 10 to 33 (64 threads); slow runs spoiled by a higher load were repeated.
+
+misa77ec decompresses here at a third of what its README gives on a newer CPU (820 against 2445 MB/s at -11); misa77's own tool (`misa bench`, built for this machine) gives about the same as lzbench, 840 MB/s.
 
 | codec | compress | decompress | ratio |
 |---|---|---|---|
-| lz4 1.10.0 | 400 MB/s | 2515 MB/s | 47.59% |
-| misa77 0.7.0 --1 | 210 MB/s | 3173 MB/s | 46.74% |
-| zxc 0.15.0 -3 | 122 MB/s | 2781 MB/s | 46.65% |
-| **sylz -0** | **451 MB/s** | **3527 MB/s** | 44.67% |
-| misa77 0.7.0 -0 | 134 MB/s | 3160 MB/s | 44.60% |
-| zxc 0.15.0 -4 | 90.3 MB/s | 2705 MB/s | 43.43% |
-| **sylz -1** (default) | **419 MB/s** | **3458 MB/s** | 42.82% |
-| misa77 0.7.0 -1 | 39.0 MB/s | 3343 MB/s | 42.64% |
-| lz4hc 1.10.0 -2 | 178 MB/s | 2248 MB/s | 42.05% |
-| zxc 0.15.0 -5 | 54.6 MB/s | 2691 MB/s | 40.83% |
-| lizard 2.1 -12 | 93.3 MB/s | 2164 MB/s | 40.68% |
-| misa77 0.7.0 -2 | 30.6 MB/s | 3163 MB/s | 40.33% |
-| **sylz -2** | **233 MB/s** | **2937 MB/s** | **39.39%** |
+| lz4 1.11.1 | 418 MB/s | 2537 MB/s | 47.32% |
+| misa77 0.9.0 -1 | 211 MB/s | 3501 MB/s | 46.74% |
+| zxc 1.1.0 -3 | 164 MB/s | 2832 MB/s | 46.20% |
+| **sylz -0** | 451 MB/s | 3527 MB/s | 44.67% |
+| misa77 0.9.0 -2 | 130 MB/s | 3452 MB/s | 44.28% |
+| **sylz -1** (default) | 419 MB/s | 3458 MB/s | 42.82% |
+| misa77 0.9.0 -3 | 60.3 MB/s | 3571 MB/s | 42.59% |
+| zxc 1.1.0 -4 | 126 MB/s | 2732 MB/s | 42.14% |
+| lz4hc 1.11.1 -2 | 179 MB/s | 2272 MB/s | 41.69% |
+| lizard 2.2 -12 | 92.5 MB/s | 2222 MB/s | 40.68% |
+| misa77 0.9.0 -4 | 32.2 MB/s | 3394 MB/s | 40.33% |
+| zxc 1.1.0 -5 | 87.5 MB/s | 2737 MB/s | 40.00% |
+| **sylz -2** | 233 MB/s | 2937 MB/s | 39.39% |
 | **sylz -3** | 178 MB/s | 2970 MB/s | 38.59% |
-| misa77 0.7.0 -3 | 7.8 MB/s | 3070 MB/s | 37.76% |
-| lz4hc 1.10.0 -4 | 49.8 MB/s | 2397 MB/s | 37.65% |
-| **sylz -4** | **76.5 MB/s** | **3046 MB/s** | **37.48%** |
-| lz4hc 1.10.0 -6 | 36.0 MB/s | 2428 MB/s | 36.98% |
-| lz4hc 1.10.0 -9 | 22.6 MB/s | 2460 MB/s | 36.75% |
+| misa77 0.9.0 -5 | 7.85 MB/s | 3235 MB/s | 37.76% |
+| lz4hc 1.11.1 -4 | 45.2 MB/s | 2412 MB/s | 37.65% |
+| **sylz -4** | 76.5 MB/s | 3046 MB/s | 37.48% |
+| lz4hc 1.11.1 -6 | 33.1 MB/s | 2460 MB/s | 36.98% |
+| lz4hc 1.11.1 -9 | 21.5 MB/s | 2478 MB/s | 36.75% |
 | **sylz -5** | 57.3 MB/s | 3096 MB/s | 36.58% |
-| lizard 2.1 -19 | 2.81 MB/s | 2160 MB/s | 36.52% |
-| lz4hc 1.10.0 -12 | 7.4 MB/s | 2467 MB/s | 36.45% |
-| zxc 0.15.0 -6 | 7.01 MB/s | 2421 MB/s | 36.28% |
+| lizard 2.2 -19 | 2.99 MB/s | 2236 MB/s | 36.52% |
+| lz4hc 1.11.1 -12 | 7.79 MB/s | 2543 MB/s | 36.45% |
+| zxc 1.1.0 -6 | 8.45 MB/s | 2474 MB/s | 36.20% |
 | **sylz -6** | 44.0 MB/s | 3134 MB/s | 36.00% |
 | **sylz -7** | 34.3 MB/s | 3158 MB/s | 35.65% |
 | **sylz -8** | 21.8 MB/s | 3216 MB/s | 35.35% |
 | **sylz -9** | 6.6 MB/s | 3411 MB/s | 34.92% |
-| **sylz -10** | 5.8 MB/s | **3461 MB/s** | **34.91%** |
-| zstd 1.5.7 -1 | 266 MB/s | 857 MB/s | 34.53% |
+| **sylz -10** | 5.8 MB/s | 3461 MB/s | 34.91% |
+| zstd 1.6.0 -1 | 267 MB/s | 896 MB/s | 34.53% |
 | **sylz -ec -0** | 210 MB/s | 2299 MB/s | 37.22% |
 | **sylz -ec -1** | 166 MB/s | 2339 MB/s | 36.52% |
 | **sylz -ec -2** | 76.7 MB/s | 2383 MB/s | 35.37% |
@@ -55,14 +57,17 @@ silesia.tar, one block, one core, Xeon E5-2697A v4 at 2.6 GHz with **turbo off**
 | **sylz -ec -4** | 43.4 MB/s | 2474 MB/s | 34.00% |
 | **sylz -ec -5** | 34.1 MB/s | 2481 MB/s | 33.68% |
 | **sylz -ec -6** | 21.4 MB/s | 2509 MB/s | 33.39% |
-| zxc 0.15.0 -7 | 4.87 MB/s | 1686 MB/s | 33.09% |
+| zxc 1.1.0 -7 | 6.97 MB/s | 1801 MB/s | 33.05% |
 | **sylz -ec -7** | 6.6 MB/s | 2614 MB/s | 32.78% |
 | **sylz -ec -8** | 5.8 MB/s | 2624 MB/s | 32.78% |
-| zstd 1.5.7 -2 | 198 MB/s | 655 MB/s | 32.70% |
+| zstd 1.6.0 -2 | 198 MB/s | 694 MB/s | 32.70% |
 | **sylz -ec -9** | 4.5 MB/s | 2561 MB/s | 32.36% |
 | **sylz -ec -10** | 4.1 MB/s | 2573 MB/s | 32.36% |
-| misa77 0.7.0 -4 | 1.25 MB/s | 1308 MB/s | 32.34% |
-| zstd 1.5.7 -3 | 135 MB/s | 581 MB/s | 31.20% |
+| misa77 0.9.0 -6 | 1.36 MB/s | 1362 MB/s | 32.34% |
+| zstd 1.6.0 -3 | 136 MB/s | 618 MB/s | 31.20% |
+| misa77ec 0.9.0 -11 | 27.0 MB/s | 821 MB/s | 27.38% |
+| misa77ec 0.9.0 -12 | 3.96 MB/s | 914 MB/s | 25.83% |
+| misa77ec 0.9.0 -13 | 1.09 MB/s | 950 MB/s | 24.82% |
 | **sylz -9 -w 1** | 4.7 MB/s | 2158 MB/s | 32.09% |
 | **sylz -10 -w 1** | 3.8 MB/s | 2153 MB/s | 31.94% |
 | **sylz -10 -w 4** | 2.6 MB/s | 2063 MB/s | 30.61% |
