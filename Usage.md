@@ -32,7 +32,7 @@ Each command also answers to its word: `syc add`, `extract`, `list`, `info`, `te
   - Smaller output, about 2/3 of the decoding speed.
   - Levels 0..10: 0–8 parse as v2's levels 2–10, while 9 and 10 price each literal by its code.
 - **`-F N`, `--format N`**: the sylz block format. **4 is the default since 0.9.0** (5 with `-ec`): smaller and faster to compress and to decompress than 2 (3 with `-ec`), and read by syc 0.7.0 and later; `-F 2` writes v2 (v3 with `-ec`), which every syc since 0.2.14 reads. See [sylz format](sylz-format).
-- **`-w MIB`, `--window MIB`** (for 1.1.0, not released yet; `a`, `c`, `b`): look for repeats up to 1, 2, 4, 8 or 16 MiB back instead of 64 KiB. Smaller output, slower both ways, and more memory to compress.
+- **`-w MIB`, `--window MIB`** (since 1.1.0; `a`, `c`, `b`): look for repeats up to 1, 2, 4, 8 or 16 MiB back instead of 64 KiB. Smaller output, slower both ways, and more memory to compress.
   - Only with levels 9 (the default with `-w`) and 10, with or without `-ec`; not with `-F 2`.
   - The block has to be at least as big as the window: `-w 8` or `-w 16` raise the default of `syc c`, and a smaller `-b` is refused.
   - **syc 1.0.1 and earlier cannot read the result.**

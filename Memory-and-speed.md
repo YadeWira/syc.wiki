@@ -17,7 +17,7 @@ Speeds are on a 2016 server core; on an older or smaller CPU, scale them down. T
 
 - **Streams (`c`, `d`) with one thread: about 15 MiB to compress and 10 MiB to decompress, at every level**, `-ec` included. Memory follows the block size (`-b`, default 4 MiB), not the level or the file's size.
 - **Archives with one thread: about 70–85 MiB for `syc a`, 25–30 MiB for `syc x`** (16 MiB blocks). With `-b 4`: 52 and 10 MiB; with `-b 1`: 34 and 5 MiB.
-- **Each thread adds about two blocks in flight.** With `-t N` there are 2·N jobs, each with a block and its compressed form. At 16 MiB blocks: `a -t 4` uses about 260–330 MiB, `x -t 4` about 180 MiB. On a machine short of memory, use fewer threads or a smaller `-b`.
+- **Each thread adds about two blocks in flight.** With `-t N` there are 2·N jobs, each with a block and its compressed form. At 16 MiB blocks: `a -t 4` uses about 200 MiB, `x -t 4` about 140 MiB (since v1.1.0; see below). On a machine short of memory, use fewer threads or a smaller `-b`.
 - **The key (encrypted files) takes what `--kdf-mem` says** (default 64 MiB), once, before the data. Reading takes whatever the file's writer chose, up to `--kdf-mem-max` (default 1024 MiB).
 - **32-bit costs 20–35% in speed** (no assembler, fewer registers): it decompresses at 700–1000 MB/s and compresses `-1` at 240 MB/s. Memory is the same as on 64-bit.
 
@@ -54,7 +54,18 @@ The memory columns give the range over x86-64, i386, win32 and arm64. Windows co
 
 ### Threads
 
-`-t N` keeps 2·N blocks in flight. x86-64, silesia.tar, 4 MiB blocks:
+**Since v1.1.0 threads take less memory** (peak MiB, x86-64, 1.0.1 → 1.1.0; `a` and `x` with 16 MiB blocks, `c` and `d` with 4 MiB):
+
+| threads | `a -1` | `x -6` | `c -1` | `d -1` |
+|---|---|---|---|---|
+| 1 | 87 → 70 | 27 → 27 | 14 → 14 | 10 → 10 |
+| 2 | 187 → 147 | 96 → 96 | 49 → 35 | 31 → 27 |
+| 4 | 323 → 199 | 179 → 139 | 90 → 59 | 55 → 39 |
+| 8 | 487 → 241 | 278 → 219 | 168 → 91 | 102 → 64 |
+
+With `--window` compressing takes more: `c -9 -t 4` 62 MiB, with `-w 1` about 110, `-10 -w 4` 207; `-w 16 -t 2` 368. `d` with one thread takes 9 MiB, 25 with `-w 16` (its blocks are 16 MiB).
+
+The tables below are older (before v1.1.0). `-t N` keeps 2·N blocks in flight. x86-64, silesia.tar, 4 MiB blocks:
 
 | | -t 1 | -t 2 | -t 4 | -t 8 |
 |---|---|---|---|---|

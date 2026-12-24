@@ -239,9 +239,9 @@ A decoder must never read outside the block or write outside the decoded size, o
 
 **Reference**: `tools/sylz_ref.py` decodes v4 and v5 from this description; `tests/sylzvectors.pas` writes vectors for them too (directories `sylz4` and `sylz5`).
 
-## Formats v6 and v7: a window over 64 KiB (for 1.1.0, not released yet)
+## Formats v6 and v7: a window over 64 KiB (frozen at v1.1.0)
 
-**Not frozen yet**: they are in `master` and will be frozen with the release of syc 1.1.0; until then their bytes may still change. syc writes them only with `--window` (`-w 1`, `2`, `4`, `8` or `16`, in MiB; levels 9 and 10); without it nothing changes. In `.syc` archives and `.sylz` streams they are codec 3, which syc 1.0.1 and earlier refuse ("codec 3 not supported"). The zpaq-std plugins do not have them.
+**Frozen at tag v1.1.0**: from then on any change is a new format, and these stay as described here. syc writes them only with `--window` (`-w 1`, `2`, `4`, `8` or `16`, in MiB; levels 9 and 10); without it nothing changes. In `.syc` archives and `.sylz` streams they are codec 3, which syc 1.0.1 and earlier refuse ("codec 3 not supported"). The zpaq-std plugins do not have them.
 
 v6 is v4, and v7 is v5, with distances of up to 2^24 (16 MiB) instead of 2^16. Everything in the section above holds, except:
 
@@ -265,7 +265,7 @@ entry     := v4's, and bit 12: far offset; only with bit 11 (previous offset) cl
 
 **Memory**: a decoder needs no more than for v4 and v5 beyond the output itself, which it reads up to 16 MiB back. To compress, syc's match finder takes 8 bytes per byte of window and thread.
 
-Reference: `tools/sylz_ref.py` decodes v6 and v7 too. CI checks that every platform it covers, and the Pascal-only build, write the same bytes.
+Reference: `tools/sylz_ref.py` decodes v6 and v7 too, and `tools/sylz_cases.py` writes hand-made blocks of them: 13 good ones, each covering one rule, and 12 bad ones a decoder must reject (and a v4 block with a far entry, which v4 forbids). CI checks that every platform it covers, and the Pascal-only build, write the same bytes.
 
 ## Why two streams
 
