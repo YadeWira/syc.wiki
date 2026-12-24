@@ -70,4 +70,4 @@ cc -O2 -pthread plugin/test_plugin.c -o out/test_plugin -ldl
 out/test_plugin out/plugin/linux-x86_64/sylz.so FILES...
 ```
 
-Passes on Linux x86-64, Linux arm64 (qemu-user), Windows 10 x64 and Windows 7 SP1 (32-bit plugin under WoW64). Since v0.5.4 CI builds the plugin and runs this test on both codecs on every platform (Linux x86-64/arm64/x86, macOS arm64, Windows x64/x86). 32-bit Linux: `gcc -m32 -msse`; macOS: `cc` without `-ldl`.
+Passes on Linux x86-64, Linux arm64 (qemu-user), Windows 10 x64 and Windows 7 SP1 (32-bit plugin under WoW64). Since v0.5.4 CI builds the plugin and runs this test on both codecs on Linux x86-64/arm64/x86 and Windows x64/x86 (macOS arm64: up to v1.0.1; since then theoretical, untested). 32-bit Linux: `gcc -m32 -msse`; macOS: `cc` without `-ldl`.

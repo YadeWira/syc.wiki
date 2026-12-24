@@ -12,7 +12,7 @@ A streaming archiver and compressor with its own LZ codecs, written from scratch
 | zpaq-std plugin | one file, four codecs: sylz (v2), sylzec (v3), sylz4 (v4) and sylz5 (v5); Linux x86-64/arm64, Windows x86-64/32-bit |
 | command line | archives (`a`, `x`, `l`, `i`, `t`: versions, deduplication, metadata) and single-file streams (`c`, `d`); a benchmark (`b`), a self-test (`s`) and a report for bug reports (`r`); see [[Usage]] |
 | archive and stream formats | `.syc` format 2 and `.sylz` version 4, frozen at v0.4.0; encrypted `.syc` format 4 and `.sylz` version 6, frozen at v0.10.0 (format 3 and version 5 of v0.5.0–0.9.x still read); see [[syc encryption]] |
-| platforms | Linux x86-64/arm64/x86, Windows x86-64/x86, macOS arm64; CI tests all of them on every push and checks they write the same bytes ([[Building]]) |
+| platforms | Linux x86-64/arm64/x86, Windows x86-64/x86; CI tests all of them on every push and checks they write the same bytes ([[Building]]). macOS arm64: theoretical support, untested |
 | Rust syc v0.1.x | frozen in [`legacy/rust/`](https://github.com/YadeWira/syc/tree/master/legacy/rust), see [[Legacy Rust syc]] |
 
 ## Pages

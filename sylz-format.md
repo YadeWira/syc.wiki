@@ -235,7 +235,7 @@ zpaq-std's plugin codecs read: `sylz` v2; `sylzec` v2 and v3; `sylz4` v2 and v4;
 
 A decoder must never read outside the block or write outside the decoded size, on any input, and every loop is bounded by a count known before it starts (tokens by `tokLen`, extensions by their chunk's bytes, symbols by `c`, chunks by `litCount`, update entries by their count), so a decoder written this way always ends.
 
-**The same bytes everywhere**: syc's encoders (x86-64 assembler, C, Pascal; on Linux x86-64, arm64 and x86, Windows x64 and x86, macOS arm64) write byte-identical v4 and v5 blocks at every level; CI checks it on every push.
+**The same bytes everywhere**: syc's encoders (x86-64 assembler, C, Pascal; on Linux x86-64, arm64 and x86, Windows x64 and x86; macOS arm64 too when last tested, v1.0.1) write byte-identical v4 and v5 blocks at every level; CI checks it on every push.
 
 **Reference**: `tools/sylz_ref.py` decodes v4 and v5 from this description; `tests/sylzvectors.pas` writes vectors for them too (directories `sylz4` and `sylz5`).
 

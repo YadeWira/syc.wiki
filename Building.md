@@ -16,9 +16,9 @@ Free Pascal 3.2.2 (other 3.2.x should work).
 | Linux arm64 | cross compiler (below), or natively `./build.sh` | from a Linux host |
 | Linux x86 (32-bit) | a 32-bit FPC (below) | from a Linux host |
 | Windows x86-64, x86 | cross compilers (below), or natively (below) | from a Linux host |
-| macOS arm64 | `brew install fpc`, then `./build.sh` | from CI |
+| macOS arm64 (theoretical support, untested) | `brew install fpc`, then `./build.sh` | up to v1.0.1, from CI |
 
-Every build writes the same bytes: CI checks it on every push (see [CI](#ci)).
+Every build writes the same bytes: CI checks it on Linux and Windows on every push (see [CI](#ci)).
 
 ## Linux x86 (32-bit)
 
@@ -33,12 +33,14 @@ FPC=/opt/fpc-i386/fpc ./build.sh                # out/syc: ELF 32-bit, i386
 
 ## macOS arm64
 
+Theoretical support, untested: GitHub has too few macOS runners to test every version. The last one that passed there is v1.0.1.
+
 ```sh
 brew install fpc
 ./build.sh
 ```
 
-The C part goes through `cc` (clang) with `-mmacosx-version-min=11.0`, the version FPC links for. What differs from Linux in the code: the stat field `st_mtimensec`, `utimensat`'s constants (`AT_FDCWD` = -2, `AT_SYMLINK_NOFOLLOW` = 0x20), `getentropy` (256 bytes a call) for randomness, `clock_gettime` from libc in `sylzbench`, and clang's `__builtin_shufflevector` for gcc's `__builtin_shuffle`. There is no Mac here: the release binaries are CI's (artifact `syc-macos-arm64`). They are not signed; after a download, `xattr -d com.apple.quarantine syc-macos-arm64`.
+The C part goes through `cc` (clang) with `-mmacosx-version-min=11.0`, the version FPC links for. What differs from Linux in the code: the stat field `st_mtimensec`, `utimensat`'s constants (`AT_FDCWD` = -2, `AT_SYMLINK_NOFOLLOW` = 0x20), `getentropy` (256 bytes a call) for randomness, `clock_gettime` from libc in `sylzbench`, and clang's `__builtin_shufflevector` for gcc's `__builtin_shuffle`. There is no Mac here: the release binaries, up to v1.0.1, are CI's (artifact `syc-macos-arm64`). They are not signed; after a download, `xattr -d com.apple.quarantine syc-macos-arm64`.
 
 ## Windows, natively
 
@@ -135,13 +137,14 @@ Then it writes `hash.txt`: the SHA-256 of what syc compresses from a fixed gener
 | linux-x64 | ubuntu-latest | `apt-get install fpc`, `./build.sh` |
 | linux-arm64 | ubuntu-24.04-arm | the same, natively |
 | linux-x86 | ubuntu-latest | `gcc-multilib`, `scripts/fpc-i386.sh` |
-| macos-arm64 | macos-latest | `brew install fpc` |
 | windows-x64 | windows-latest | FPC's installer, MSYS2 mingw64, `-Px86_64 -Twin64` |
 | windows-x86 | windows-latest | FPC's installer, MSYS2 mingw32, `-Twin32` |
 | pascal | ubuntu-latest | `-dSYLZ_PUREPASCAL` |
-| determinism | ubuntu-latest | compares the seven `hash.txt`: one value, or it fails |
+| determinism | ubuntu-latest | compares the six `hash.txt` with `.github/hash.expected`: all that value, or it fails |
 
-Each build job runs `.github/test.sh`. macos-arm64 also uploads `syc` and `sylzbench` (artifact `syc-macos-arm64`), which become the release's macOS binaries.
+Each build job runs `.github/test.sh`.
+
+macOS is apart, in `.github/workflows/macos.yml` (pushes to master, or by hand): the same tests on macos-latest when GitHub has a runner, which is often not the case. It uploads `syc`, `sylzbench` and the plugin (artifact `syc-macos-arm64`). No release waits for it.
 
 ## Tools
 
