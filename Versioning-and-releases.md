@@ -33,11 +33,11 @@ What syc promises about the files it writes. It holds from v1.0.0 on; syc has ke
 | `.sylz` stream | version 1 (sylz v2 blocks) | 0.2.2–0.2.4 |
 | | version 2 (v3 chunks of mode 1) | 0.2.5–0.2.13 |
 | | version 3 (v3 chunks of mode 2) | 0.2.14–0.3.4 |
-| | version 4 (a codec byte: 1 = sylz v2/v3; 2 = sylz v2–v5, from 0.7.0) | 0.4.0 on |
+| | version 4 (a codec byte: 1 = sylz v2/v3; 2 = sylz v2–v5, from 0.7.0; 3 = sylz v2–v7, `--window`, for 1.1.0, not released yet) | 0.4.0 on |
 | | version 5 (encrypted, provisional) | 0.5.0–0.9.x |
 | | version 6 (encrypted) | 0.10.0 on |
 | `.syc` archive | format 1 | 0.3.1–0.3.4 |
-| | format 2 (codec 1, or 2 from 0.7.0) | 0.4.0 on |
+| | format 2 (codec 1, or 2 from 0.7.0; 3, `--window`, for 1.1.0, not released yet) | 0.4.0 on |
 | | format 3 (encrypted, provisional) | 0.5.0–0.9.x |
 | | format 4 (encrypted) | 0.10.0 on |
 | bare sylz block (`--raw`, the zpaq-std plugin) | v2, v3, v4, v5 | v2 from 0.2.2, v3 from 0.2.5 (frozen at 0.2.14), v4/v5 from 0.7.0 |

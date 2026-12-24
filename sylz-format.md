@@ -239,6 +239,34 @@ A decoder must never read outside the block or write outside the decoded size, o
 
 **Reference**: `tools/sylz_ref.py` decodes v4 and v5 from this description; `tests/sylzvectors.pas` writes vectors for them too (directories `sylz4` and `sylz5`).
 
+## Formats v6 and v7: a window over 64 KiB (for 1.1.0, not released yet)
+
+**Not frozen yet**: they are in `master` and will be frozen with the release of syc 1.1.0; until then their bytes may still change. syc writes them only with `--window` (`-w 1`, `2`, `4`, `8` or `16`, in MiB; levels 9 and 10); without it nothing changes. In `.syc` archives and `.sylz` streams they are codec 3, which syc 1.0.1 and earlier refuse ("codec 3 not supported"). The zpaq-std plugins do not have them.
+
+v6 is v4, and v7 is v5, with distances of up to 2^24 (16 MiB) instead of 2^16. Everything in the section above holds, except:
+
+```
+block     := mark:u32  hdr:u32  tokens[tokLen]  [offBytes]  offsets[offBytes]  litsection
+mark      := 0x70000000 (v6) | 0xF0000000 (v7)
+hdr       := as v4 (v6: bit 31 clear) or v5 (v7: bit 31 set), with offBytes for offCount
+offBytes  := the size of the offset stream in BYTES (v4 and v5 count offsets), coded as offCount is
+offsets   := for each token that takes one, in token order:
+             (distance - 1):u16  where the token's entry is near
+             (distance - 1):u24  where it is far
+entry     := v4's, and bit 12: far offset; only with bit 11 (previous offset) clear
+             bits 13-15: 0
+```
+
+- **The mark** is a header v4 and v5 forbid (one chunk, no tokens, the update flag), so a decoder of those formats refuses the block. A decoder of v6 and v7 refuses a mark whose bit 31 is not `hdr`'s, and an `hdr` without bit 30.
+- **A far token** has 3 offset bytes; its extended match counts from 4, as a near one's. Its distance becomes the previous offset like any other, so a *previous offset* token can reach as far.
+- **The table** at the start of a block is v4's built-in one, which has no far entries: a chunk's update brings the ones it uses.
+- **The block's size**: the container's codec byte does not promise a big window in every block. syc writes a block of 64 KiB or less, or one that does not fit, in v4 or v5, so a reader of codec 3 takes v2 to v7, each block by its first word.
+- **A decoder must also reject** an entry with bits 11 and 12 both set, and a token whose 2 or 3 offset bytes are not all there. The window is not in the block: the farthest a distance can reach is 2^24, and never before the output's start.
+
+**Memory**: a decoder needs no more than for v4 and v5 beyond the output itself, which it reads up to 16 MiB back. To compress, syc's match finder takes 8 bytes per byte of window and thread.
+
+Reference: `tools/sylz_ref.py` decodes v6 and v7 too. CI checks that every platform it covers, and the Pascal-only build, write the same bytes.
+
 ## Why two streams
 
 In a single interleaved stream (LZ4's layout) the next token sits after the current sequence's literals, so the decoder can't load it before it knows the literal length. With a separate control stream the next token is always 3 bytes on (plus the occasional extension), so consecutive sequences overlap in the CPU. This is the idea misa77's light format is built on.
